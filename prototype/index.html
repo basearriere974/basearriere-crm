@@ -229,7 +229,7 @@ details.preuve summary{cursor:pointer;font-weight:500;color:var(--terre)}
 (function(){
 "use strict";
 var TZ = "Indian/Reunion";
-var CLE = "ba-crm-demo-v4";
+var CLE = "ba-crm-demo-v5";
 var H = 3600e3, J = 24 * H;
 
 /* ---------- Référentiels ---------- */
@@ -286,7 +286,7 @@ function graine(){
     {id:"d3", recu:il(70), source:"Téléphone", nom:"Jean-Marc Hoarau", tel:"0262 35 10 20", email:"", commune:"Le Tampon", service:SERVICES[3], demarches:["Carte grise","Déclaration de revenus"], date:"", heure:"", urgent:false, message:"Personne âgée, préfère qu’on vienne à domicile le jeudi.", statut:"Rappelée", journal:[note(il(66),"Charlotte","Rappelé. Rendez-vous d’analyse du besoin jeudi 10 h.")]},
     {id:"d4", recu:il(120), source:"Site", nom:"Aurélie Grondin", tel:"0692 70 80 90", email:"aurelie.grondin@exemple.fr", commune:"Saint-Paul", service:SERVICES[6], demarches:[], date:"", heure:"", urgent:false, message:"Arrivée sur l’île le 15 janvier (mutation). Grand ménage d’emménagement, puis ménage chaque semaine.", statut:"Devis envoyé", famille:true, journal:[note(il(118),"Manon","Appel de 25 min. Besoin : 6 h de grand ménage puis 3 h par semaine."),note(il(96),"Manon","Devis envoyé par e-mail.")]},
     {id:"d5", recu:il(20), source:"Site", nom:"Kévin Técher", tel:"0693 12 98 76", email:"kevin.techer@exemple.fr", commune:"Saint-Leu", service:SERVICES[5], demarches:[], date:"", heure:"", urgent:false, message:"Débroussaillage et taille de haies, terrain de 600 m².", statut:"Nouvelle", journal:[], besoin:{jours:["Sam"], moments:["Matin","Week-end"], frequence:"Ponctuel", heures:4, debut:"", terrain:"600", materiel:false, acces:"Présent pendant l’intervention", consignes:"Haie de 25 m côté rue."}},
-    {id:"d6", recu:il(240), source:"Site", nom:"Nathalie Fontaine", tel:"0692 55 44 33", email:"nathalie.fontaine@exemple.fr", commune:"Saint-André", service:SERVICES[2], demarches:[], date:"", heure:"", urgent:false, message:"Fils en 3e, maths et français, deux fois par semaine.", statut:"Signée", clientId:"k1", journal:[note(il(230),"Charlotte","Devis accepté. Début le lundi suivant.")]},
+    {id:"d6", recu:il(24*128), source:"Site", nom:"Nathalie Fontaine", tel:"0692 55 44 33", email:"nathalie.fontaine@exemple.fr", commune:"Saint-André", service:SERVICES[2], demarches:[], date:"", heure:"", urgent:false, message:"Fils en 3e, maths et français, deux fois par semaine.", statut:"Signée", clientId:"k1", journal:[note(il(24*127),"Charlotte","Rappelée. Analyse du besoin en visio le lendemain."),note(il(24*123),"Charlotte","Devis accepté. Début le lundi suivant.")]},
     {id:"d7", recu:il(290), source:"E-mail", nom:"Josiane Boyer", tel:"0692 00 11 22", email:"josiane.boyer@exemple.fr", commune:"Sainte-Marie", service:SERVICES[4], demarches:[], date:"", heure:"", urgent:false, message:"Installation d’une imprimante et d’une box.", statut:"Perdue", journal:[note(il(280),"Manon","Perdue : intervention ponctuelle d’une heure, la cliente a trouvé un dépanneur.")]},
     {id:"d8", recu:il(27), source:"Site", nom:"Thomas Lebon", tel:"0693 66 77 88", email:"thomas.lebon@exemple.fr", commune:"Le Port", service:SERVICES[0], demarches:[], date:"", heure:"", urgent:false, message:"Appartement T3, tous les quinze jours.", statut:"Rappelée", journal:[note(il(25),"Charlotte","Messagerie. Rappeler demain matin.")]}
   ];
@@ -309,8 +309,17 @@ function graine(){
     {id:"i7", nom:"Steeve Grondin", type:"Sous-traitant", metiers:["Assistance informatique","Aide administrative"], secteur:"Sud", dispos:["Matin","Après-midi"], vehicule:true, nsap:"SAP000000005 (fictif)", depuis:il(60), st:{recepisse:true, activites:["Assistance informatique"], contrat:il(40), rcExp:dans(300), vigExp:null, caHT:1200, tva:"Franchise en base", tarifHT:24, prixClientTTC:38}}
   ];
   var k = [
-    {id:"k1", nom:"Nathalie Fontaine", tel:"0692 55 44 33", commune:"Saint-André", services:[SERVICES[2]], intervenantId:"i4", logicielSap:true, depuis:il(230), demandeId:"d6"},
-    {id:"k2", nom:"Christophe Lauret", tel:"0692 13 57 91", commune:"Saint-Pierre", services:[SERVICES[0]], intervenantId:"i1", logicielSap:false, depuis:il(150)}
+    {id:"k1", nom:"Nathalie Fontaine", tel:"0692 55 44 33", commune:"Saint-André", services:[SERVICES[2]], intervenantId:"i4", logicielSap:true, depuis:il(24*122), demandeId:"d6", journal:[
+      {t:il(24*122), par:"Charlotte", type:"Suivi", txt:"Fiche client créée. Soutien scolaire de Lucas (3e), mardi et jeudi de 17 h à 18 h 30."},
+      {t:il(24*118), par:"Charlotte", type:"Visite", txt:"Premier cours avec Mélanie, présentée à la famille. Tout s’est bien passé."},
+      {t:il(24*90), par:"Manon", type:"Suivi", txt:"Point mensuel : la maman est satisfaite, notes de maths en hausse."},
+      {t:il(24*61), par:"Charlotte", type:"Changement", txt:"Ajout d’une séance le samedi matin pendant le brevet blanc."},
+      {t:il(24*33), par:"Manon", type:"Réclamation", txt:"Séance du 29 oct. annulée par Mélanie la veille, sans remplacement. Geste commercial : une heure offerte."},
+      {t:il(24*30), par:"Manon", type:"Suivi", txt:"Point mensuel : incident clos, la cliente reste satisfaite."}]},
+    {id:"k2", nom:"Christophe Lauret", tel:"0692 13 57 91", commune:"Saint-Pierre", services:[SERVICES[0]], intervenantId:"i1", logicielSap:false, depuis:il(24*6), journal:[
+      {t:il(24*6), par:"Charlotte", type:"Appel", txt:"Client recommandé par Nathalie Fontaine. Ménage 3 h le vendredi matin."},
+      {t:il(24*6), par:"Charlotte", type:"Suivi", txt:"Fiche client créée. Remise de clés prévue avant la première intervention."},
+      {t:il(24*2), par:"Charlotte", type:"Visite", txt:"Clés remises, reçu signé. Valérie présentée au client."}]}
   ];
   var mails = ["c.hoarau","famille.payet","g.riviere.974","l.fontaine","m.grondin","s.techer","a.dijoux","j.ethève","n.boyer","p.lebon","r.maillot","v.nativel","e.clain","b.mussard"];
   var ins = mails.map(function(m, x){ return {email: norm(m).replace(/ /g,".") + "@exemple.fr", t: il(24 * (2 + x * 3)), actif: x !== 6, desinscritLe: x === 6 ? il(30) : null}; });
@@ -328,13 +337,13 @@ function graine(){
   i.filter(function(x){ return x.id === "i2"; })[0].onboarding.casier = il(500);
   var corinne = i.filter(function(x){ return x.id === "i5"; })[0];
   corinne.onboarding = {dpae:il(300), contrat:il(300), registre:il(300), charte:il(300), logiciel:il(299), casier:il(305)};
-  return {v:4, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
+  return {v:5, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
 }
 
 /* ---------- État ---------- */
 var etat, utilisatrice = "Manon", ouvert = null, filtreSecteur = "Tous", recherche = "", ongletInterv = "Salarié";
 function charger(){
-  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 4) return e; } } catch(x){}
+  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 5) return e; } } catch(x){}
   return graine();
 }
 function sauver(){ try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch(x){} }
@@ -721,11 +730,11 @@ function vueIntervenants(){
 function vueClients(){
   var liste = etat.clients.filter(function(k){ return (filtreSecteur === "Tous" || secteurDe(k.commune) === filtreSecteur) && filtreTexte(k, ["nom","commune"]); });
   return '<div class="entete-vue"><div><h1>Clients</h1><p>Créés à partir des demandes signées. La facturation et l’attestation fiscale se font dans le logiciel SAP choisi : la colonne de droite indique si le client y a été créé.</p></div></div>' + barreFiltres() +
-    '<div class="table-boite"><table><thead><tr><th>Client</th><th>Commune</th><th>Services</th><th>Intervenant</th><th>Logiciel SAP</th></tr></thead><tbody>' +
+    '<div class="table-boite"><table><thead><tr><th>Client</th><th>Ancienneté</th><th>Commune</th><th>Services</th><th>Intervenant</th><th>Dernière note</th><th>Logiciel SAP</th></tr></thead><tbody>' +
     (liste.length ? liste.map(function(k){
       var i = trouve("intervenants", k.intervenantId);
-      return '<tr class="ligne-cliquable" data-ouvrir="clients:' + k.id + '"><td><b>' + h(k.nom) + '</b><br><small style="color:var(--doux)">depuis le ' + jour(k.depuis) + '</small></td><td>' + h(k.commune) + '<br><small style="color:var(--doux)">' + secteurDe(k.commune) + '</small></td><td>' + h(k.services.map(court).join(", ")) + '</td><td>' + (i ? h(i.nom) : '<span class="puce attention">À affecter</span>') + '</td><td>' + (k.logicielSap ? '<span class="puce ok">Créé</span>' : '<span class="puce attention">À créer</span>') + '</td></tr>';
-    }).join("") : '<tr><td colspan="5" class="vide">Aucun client.</td></tr>') + '</tbody></table></div>';
+      return '<tr class="ligne-cliquable" data-ouvrir="clients:' + k.id + '"><td><b>' + h(k.nom) + '</b><br><small style="color:var(--doux)">depuis le ' + jour(k.depuis) + '</small></td><td class="num">' + duree(k.depuis) + '</td><td>' + h(k.commune) + '<br><small style="color:var(--doux)">' + secteurDe(k.commune) + '</small></td><td>' + h(k.services.map(court).join(", ")) + '</td><td>' + (i ? h(i.nom) : '<span class="puce attention">À affecter</span>') + '</td><td>' + (function(){ var dn = derniereNote(k); return dn ? '<span class="puce' + (dn.type === "Réclamation" ? ' attention' : '') + '">' + h(dn.type) + '</span><br><small style="color:var(--doux)">' + ilya(dn.t) + '</small>' : '—'; })() + '</td><td>' + (k.logicielSap ? '<span class="puce ok">Créé</span>' : '<span class="puce attention">À créer</span>') + '</td></tr>';
+    }).join("") : '<tr><td colspan="7" class="vide">Aucun client.</td></tr>') + '</tbody></table></div>';
 }
 
 function vueAttente(){
@@ -903,15 +912,49 @@ function ficheIntervenant(i){
     '<section class="bloc"><h3>Fiche</h3><dl class="fiche"><dt>Métiers</dt><dd>' + h(i.metiers.join(", ")) + '</dd>' + (i.nsap ? '<dt>N° SAP</dt><dd>' + h(i.nsap) + '</dd>' : '') + '<dt>Depuis le</dt><dd>' + jour(i.depuis) + '</dd><dt>Clients suivis</dt><dd>' + (clients.length ? h(clients.map(function(k){ return k.nom; }).join(", ")) : "Aucun pour l’instant") + '</dd></dl></section>' +
     docs);
 }
+var TYPES_NOTE = ["Appel","Visite","Suivi","Changement","Réclamation","Facturation","Autre"];
+function duree(ts){
+  var j = Math.floor((Date.now() - ts) / J);
+  if (j < 1) return "aujourd’hui";
+  if (j < 31) return j + " jour" + (j > 1 ? "s" : "");
+  var m = Math.floor(j / 30.44);
+  if (m < 12) return m + " mois";
+  var a = Math.floor(m / 12), r = m % 12;
+  return a + " an" + (a > 1 ? "s" : "") + (r ? " et " + r + " mois" : "");
+}
+function ilya(ts){ var d = duree(ts); return d === "aujourd’hui" ? d : "il y a " + d; }
+function historiqueClient(k){
+  var d = k.demandeId ? trouve("demandes", k.demandeId) : null, ev = [];
+  if (d) { ev.push({t:d.recu, par:d.source, type:"Demande", txt:"Premier contact : demande reçue (" + d.source.toLowerCase() + "), " + court(d.service) + "."}); (d.journal || []).forEach(function(n){ ev.push({t:n.t, par:n.par, type:"Demande", txt:n.txt}); }); }
+  (k.journal || []).forEach(function(n){ ev.push(n); });
+  return ev.sort(function(a, b){ return b.t - a.t; });
+}
+function premierContact(k){ var d = k.demandeId ? trouve("demandes", k.demandeId) : null; return d ? d.recu : k.depuis; }
+function derniereNote(k){ var h2 = historiqueClient(k); return h2.length ? h2[0] : null; }
 function ficheClient(k){
   var opts = etat.intervenants.map(function(i){ return '<option value="' + i.id + '"' + (k.intervenantId === i.id ? ' selected' : '') + '>' + h(i.nom) + ' (' + i.type.toLowerCase() + ', ' + h(i.secteur) + ')</option>'; }).join("");
   var d = k.demandeId ? trouve("demandes", k.demandeId) : null;
-  return tiroir(k.nom, h(k.commune) + ' · ' + secteurDe(k.commune) + ' · client depuis le ' + jour(k.depuis),
+  var hist = historiqueClient(k), der = hist[0];
+  var auj = new Date(Date.now() + 4*H).toISOString().slice(0,10);
+  var resume = '<section class="bloc"><h3>Ancienneté du dossier</h3><dl class="fiche">' +
+    '<dt>Client depuis</dt><dd><strong>' + duree(k.depuis) + '</strong> (le ' + jour(k.depuis) + ')</dd>' +
+    '<dt>Premier contact</dt><dd>' + jour(premierContact(k)) + ', ' + ilya(premierContact(k)) + '</dd>' +
+    '<dt>Dernière activité</dt><dd>' + (der ? jour(der.t) + ' · ' + h(der.type) : 'Aucune') + '</dd>' +
+    '<dt>Notes</dt><dd>' + hist.length + (hist.filter(function(n){ return n.type === "Réclamation"; }).length ? ' <span class="puce attention">' + hist.filter(function(n){ return n.type === "Réclamation"; }).length + ' réclamation(s)</span>' : '') + '</dd></dl></section>';
+  var journalK = '<section class="bloc"><h3>Historique du dossier</h3>' +
+    '<form class="formulaire" data-note-client style="margin-bottom:12px"><div class="champ"><label for="nc-type">Type</label><select id="nc-type">' + TYPES_NOTE.map(function(t){ return '<option>' + t + '</option>'; }).join("") + '</select></div>' +
+    '<div class="champ"><label for="nc-date">Date</label><input id="nc-date" type="date" value="' + auj + '" max="' + auj + '"></div>' +
+    '<div class="champ large"><label for="nc-texte">Note</label><textarea id="nc-texte" placeholder="Ce qui s’est passé, ce qui a été décidé…" style="min-height:64px"></textarea><span class="erreur" id="nc-erreur"></span></div>' +
+    '<div class="large actions"><button class="btn btn-plein" type="submit">Ajouter la note</button></div></form>' +
+    (hist.length ? '<ul class="journal">' + hist.map(function(n){ return '<li><span class="puce' + (n.type === "Réclamation" ? ' attention' : n.type === "Demande" ? '' : ' ok') + '" style="margin-bottom:3px">' + h(n.type) + '</span><br>' + h(n.txt) + '<small>' + h(n.par) + ' · ' + jour(n.t) + ' · ' + ilya(n.t) + '</small></li>'; }).join("") + '</ul>' : '<p class="vide">Aucune note.</p>') + '</section>';
+  return tiroir(k.nom, h(k.commune) + ' · ' + secteurDe(k.commune) + ' · client depuis ' + duree(k.depuis),
+    resume +
     '<section class="bloc"><h3>Coordonnées</h3><dl class="fiche"><dt>Téléphone</dt><dd>' + copieHtml(k.tel) + '</dd><dt>Services</dt><dd>' + h(k.services.join(", ")) + '</dd></dl></section>' +
     '<section class="bloc"><h3>Intervenant</h3><div class="champ"><label for="choix-interv">Intervenant habituel</label><select id="choix-interv" data-interv><option value="">À affecter</option>' + opts + '</select></div></section>' +
     (function(){ var iv = trouve("intervenants", k.intervenantId); return iv && iv.type === "Sous-traitant" ? '<div class="encadre attention"><p>Intervenant sous-traitant : chaque facture doit mentionner <strong>' + h(iv.nom) + '</strong> et son numéro de déclaration SAP <strong>' + h(iv.nsap || "à saisir") + '</strong>. À paramétrer dans le logiciel SAP.</p></div>' : ''; })() +
     '<section class="bloc"><h3>Facturation</h3><div class="coches"><label><input type="checkbox" data-logiciel' + (k.logicielSap ? ' checked' : '') + '><span>Client créé dans le logiciel de facturation SAP</span></label></div><p class="vide">Factures, attestation fiscale et, plus tard, avance immédiate : gérées dans le logiciel SAP du marché.</p></section>' +
-    (d ? '<div class="actions"><button class="btn" data-ouvrir="demandes:' + d.id + '">Voir la demande d’origine</button></div>' : ''));
+    (d ? '<div class="actions"><button class="btn" data-ouvrir="demandes:' + d.id + '">Voir la demande d’origine</button></div>' : '') +
+    journalK);
 }
 function formulaireDemande(){
   return tiroir("Nouvelle demande", "Les mêmes champs que le formulaire de devis du site",
@@ -1022,7 +1065,7 @@ document.addEventListener("click", function(e){
   }
   if (a === "creer-client" && o) {
     var af = o.affectation && (o.affectation.statut === "Affecté" || o.affectation.statut === "Acceptée") ? o.affectation.intervenantId : "";
-    var k = {id:id("k"), nom:o.nom, tel:o.tel, commune:o.commune, services:[o.service], intervenantId:af, logicielSap:false, depuis:Date.now(), demandeId:o.id};
+    var k = {id:id("k"), nom:o.nom, tel:o.tel, commune:o.commune, services:[o.service], intervenantId:af, logicielSap:false, depuis:Date.now(), demandeId:o.id, journal:[{t:Date.now(), par:utilisatrice, type:"Suivi", txt:"Fiche client créée depuis la demande signée."}]};
     etat.clients.push(k); o.clientId = k.id; ajouterNote(o, "Fiche client créée.");
     ouvert = {type:"clients", id:k.id}; maj(af ? "Fiche client créée avec son intervenant. Reste à la créer dans le logiciel SAP." : "Fiche client créée. Il reste à affecter un intervenant.");
     return;
@@ -1091,8 +1134,8 @@ document.addEventListener("change", function(e){
     if (!t.checked && la.indexOf(t.value) >= 0) la.splice(la.indexOf(t.value), 1);
     maj(); return;
   }
-  if (t.hasAttribute("data-interv")) { o.intervenantId = t.value; maj(t.value ? "Intervenant affecté." : "Intervenant retiré."); return; }
-  if (t.hasAttribute("data-logiciel")) { o.logicielSap = t.checked; maj(t.checked ? "Noté : client créé dans le logiciel SAP." : "Noté : client à créer dans le logiciel SAP."); return; }
+  if (t.hasAttribute("data-interv")) { var ni = trouve("intervenants", t.value); o.intervenantId = t.value; o.journal = o.journal || []; o.journal.push({t:Date.now(), par:utilisatrice, type:"Changement", txt: ni ? "Intervenant habituel : " + ni.nom + "." : "Intervenant retiré."}); maj(t.value ? "Intervenant affecté." : "Intervenant retiré."); return; }
+  if (t.hasAttribute("data-logiciel")) { o.logicielSap = t.checked; o.journal = o.journal || []; o.journal.push({t:Date.now(), par:utilisatrice, type:"Facturation", txt: t.checked ? "Client créé dans le logiciel de facturation SAP." : "Client à recréer dans le logiciel SAP."}); maj(t.checked ? "Noté : client créé dans le logiciel SAP." : "Noté : client à créer dans le logiciel SAP."); return; }
 });
 document.addEventListener("input", function(e){
   if (e.target.id === "recherche") { recherche = e.target.value; rendre(); }
@@ -1101,6 +1144,15 @@ document.addEventListener("input", function(e){
 document.addEventListener("submit", function(e){
   e.preventDefault();
   var f = e.target;
+  if (f.hasAttribute("data-note-client")) {
+    var kc = trouve("clients", ouvert.id), txtc = $("#nc-texte").value.trim(), dt = $("#nc-date").value;
+    if (!txtc) { $("#nc-erreur").textContent = "Écrivez la note avant de l’ajouter."; return; }
+    var ts = dt ? new Date(dt + "T" + new Date(Date.now() + 4*H).toISOString().slice(11,16) + ":00+04:00").getTime() : Date.now();
+    if (ts > Date.now()) ts = Date.now();
+    kc.journal = kc.journal || []; kc.journal.push({t:ts, par:utilisatrice, type:$("#nc-type").value, txt:txtc});
+    maj("Note ajoutée au dossier de " + kc.nom + ".");
+    return;
+  }
   if (f.hasAttribute("data-note")) {
     var champ = $("#note-texte"), txt = champ.value.trim();
     var o = trouve(ouvert.type, ouvert.id);
