@@ -163,6 +163,8 @@ td.num{font-variant-numeric:tabular-nums}
 .champ label,.champ legend{font-size:.86rem;font-weight:500}
 .champ input,.champ select,.champ textarea{border:1px solid var(--filet);background:var(--surface);border-radius:9px;padding:8px 10px;width:100%}
 .champ textarea{min-height:80px;resize:vertical}
+.champ input[type="checkbox"],.champ input[type="radio"]{width:auto;padding:0;margin-top:4px;flex:none}
+.tiroir.sans-anim{animation:none}
 fieldset.champ{border:1px solid var(--filet);border-radius:10px;padding:8px 12px 10px}
 .grille-coches{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.88rem}
 .grille-coches label{display:flex;gap:6px;align-items:flex-start}
@@ -226,7 +228,7 @@ details.preuve summary{cursor:pointer;font-weight:500;color:var(--terre)}
 (function(){
 "use strict";
 var TZ = "Indian/Reunion";
-var CLE = "ba-crm-demo-v1";
+var CLE = "ba-crm-demo-v2";
 var H = 3600e3, J = 24 * H;
 
 /* ---------- Référentiels ---------- */
@@ -278,11 +280,11 @@ function graine(){
   function dans(jours){ return n + jours * J; }
   function note(t, par, txt){ return {t:t, par:par, txt:txt}; }
   var d = [
-    {id:"d1", recu:il(2), source:"Site", nom:"Sandrine Payet", tel:"0692 11 22 33", email:"sandrine.payet@exemple.fr", commune:"Saint-Pierre", service:SERVICES[0], demarches:[], date:"", heure:"", urgent:false, message:"Maison F4 avec jardin, 3 heures par semaine, plutôt le mardi matin.", statut:"Nouvelle", journal:[]},
-    {id:"d2", recu:il(31), source:"Site", nom:"Élodie Martin", tel:"0693 45 67 01", email:"elodie.martin@exemple.fr", commune:"Saint-Denis", service:SERVICES[1], demarches:[], date:"", heure:"16:00", urgent:true, message:"Mon conjoint, militaire, part en mission 4 mois à partir de janvier. Deux enfants de 4 et 7 ans, sortie d’école à 16 h.", statut:"Nouvelle", famille:true, journal:[]},
+    {id:"d1", recu:il(2), source:"Site", nom:"Sandrine Payet", tel:"0692 11 22 33", email:"sandrine.payet@exemple.fr", commune:"Saint-Pierre", service:SERVICES[0], demarches:[], date:"", heure:"", urgent:false, message:"Maison F4 avec jardin, 3 heures par semaine, plutôt le mardi matin.", statut:"Nouvelle", journal:[], besoin:{jours:["Mar"], moments:["Matin"], frequence:"Chaque semaine", heures:3, debut:"", logement:"Maison", surface:"110", pieces:"4", animaux:"Un chien, gentil", materiel:true, repassage:false, acces:"Remise de clés", consignes:"Commencer par la cuisine et les salles d’eau."}},
+    {id:"d2", recu:il(31), source:"Site", nom:"Élodie Martin", tel:"0693 45 67 01", email:"elodie.martin@exemple.fr", commune:"Saint-Denis", service:SERVICES[1], demarches:[], date:"", heure:"16:00", urgent:true, message:"Mon conjoint, militaire, part en mission 4 mois à partir de janvier. Deux enfants de 4 et 7 ans, sortie d’école à 16 h.", statut:"Nouvelle", famille:true, journal:[], besoin:{jours:["Lun","Mar","Jeu","Ven"], moments:["Sortie d’école"], frequence:"Chaque semaine", heures:2, debut:"2027-01-11", enfants:"Léo, 4 ans, école maternelle du Chaudron\nInès, 7 ans, même groupe scolaire", autorises:"Sa grand-mère, Mme Martin", acces:"Code d’accès", consignes:"Goûter, devoirs d’Inès, bain de Léo.", vehiculeRequis:true}},
     {id:"d3", recu:il(70), source:"Téléphone", nom:"Jean-Marc Hoarau", tel:"0262 35 10 20", email:"", commune:"Le Tampon", service:SERVICES[3], demarches:["Carte grise","Déclaration de revenus"], date:"", heure:"", urgent:false, message:"Personne âgée, préfère qu’on vienne à domicile le jeudi.", statut:"Rappelée", journal:[note(il(66),"Charlotte","Rappelé. Rendez-vous d’analyse du besoin jeudi 10 h.")]},
     {id:"d4", recu:il(120), source:"Site", nom:"Aurélie Grondin", tel:"0692 70 80 90", email:"aurelie.grondin@exemple.fr", commune:"Saint-Paul", service:SERVICES[6], demarches:[], date:"", heure:"", urgent:false, message:"Arrivée sur l’île le 15 janvier (mutation). Grand ménage d’emménagement, puis ménage chaque semaine.", statut:"Devis envoyé", famille:true, journal:[note(il(118),"Manon","Appel de 25 min. Besoin : 6 h de grand ménage puis 3 h par semaine."),note(il(96),"Manon","Devis envoyé par e-mail.")]},
-    {id:"d5", recu:il(20), source:"Site", nom:"Kévin Técher", tel:"0693 12 98 76", email:"kevin.techer@exemple.fr", commune:"Saint-Leu", service:SERVICES[5], demarches:[], date:"", heure:"", urgent:false, message:"Débroussaillage et taille de haies, terrain de 600 m².", statut:"Nouvelle", journal:[]},
+    {id:"d5", recu:il(20), source:"Site", nom:"Kévin Técher", tel:"0693 12 98 76", email:"kevin.techer@exemple.fr", commune:"Saint-Leu", service:SERVICES[5], demarches:[], date:"", heure:"", urgent:false, message:"Débroussaillage et taille de haies, terrain de 600 m².", statut:"Nouvelle", journal:[], besoin:{jours:["Sam"], moments:["Matin","Week-end"], frequence:"Ponctuel", heures:4, debut:"", terrain:"600", materiel:false, acces:"Présent pendant l’intervention", consignes:"Haie de 25 m côté rue."}},
     {id:"d6", recu:il(240), source:"Site", nom:"Nathalie Fontaine", tel:"0692 55 44 33", email:"nathalie.fontaine@exemple.fr", commune:"Saint-André", service:SERVICES[2], demarches:[], date:"", heure:"", urgent:false, message:"Fils en 3e, maths et français, deux fois par semaine.", statut:"Signée", clientId:"k1", journal:[note(il(230),"Charlotte","Devis accepté. Début le lundi suivant.")]},
     {id:"d7", recu:il(290), source:"E-mail", nom:"Josiane Boyer", tel:"0692 00 11 22", email:"josiane.boyer@exemple.fr", commune:"Sainte-Marie", service:SERVICES[4], demarches:[], date:"", heure:"", urgent:false, message:"Installation d’une imprimante et d’une box.", statut:"Perdue", journal:[note(il(280),"Manon","Perdue : intervention ponctuelle d’une heure, la cliente a trouvé un dépanneur.")]},
     {id:"d8", recu:il(27), source:"Site", nom:"Thomas Lebon", tel:"0693 66 77 88", email:"thomas.lebon@exemple.fr", commune:"Le Port", service:SERVICES[0], demarches:[], date:"", heure:"", urgent:false, message:"Appartement T3, tous les quinze jours.", statut:"Rappelée", journal:[note(il(25),"Charlotte","Messagerie. Rappeler demain matin.")]}
@@ -297,10 +299,12 @@ function graine(){
     cand({id:"c6", recu:il(960), prenom:"Didier", nom:"Turpin", tel:"0693 44 55 66", email:"didier.turpin@exemple.fr", commune:"Saint-Benoît", metiers:["Jardinage"], dispos:["Week-end"], zones:["Est"], souhait:"Salarié", sap:"Non", etape:"Non retenue", dernierContact:il(900), journal:[note(il(900),"Manon","Non retenu : disponible uniquement le dimanche.")]})
   ];
   var i = [
-    {id:"i1", nom:"Valérie Robert", type:"Salarié", metiers:["Ménage","Repassage"], secteur:"Sud", heures:24, depuis:il(400), docs:[]},
-    {id:"i2", nom:"Fabienne Mussard", type:"Salarié", metiers:["Garde d’enfants (plus de 3 ans)"], secteur:"Ouest", heures:20, depuis:il(500), docs:[]},
-    {id:"i3", nom:"Olivier Clain", type:"Sous-traitant", metiers:["Jardinage","Petit bricolage"], secteur:"Sud", nsap:"SAP000000003 (fictif)", depuis:il(600), docs:[{nom:"Attestation de vigilance Urssaf", exp:dans(12)},{nom:"Attestation d’assurance RC pro", exp:dans(210)},{nom:"Récépissé de déclaration SAP", exp:null}]},
-    {id:"i4", nom:"Mélanie Pothin", type:"Sous-traitant", metiers:["Soutien scolaire"], secteur:"Est", nsap:"SAP000000004 (fictif)", depuis:il(700), docs:[{nom:"Attestation de vigilance Urssaf", exp:dans(-5)},{nom:"Attestation d’assurance RC pro", exp:dans(90)},{nom:"Récépissé de déclaration SAP", exp:null}]}
+    {id:"i1", nom:"Valérie Robert", type:"Salarié", metiers:["Ménage","Repassage"], secteur:"Sud", heures:24, dispos:["Matin","Après-midi"], vehicule:true, depuis:il(400), docs:[]},
+    {id:"i2", nom:"Fabienne Mussard", type:"Salarié", metiers:["Garde d’enfants (plus de 3 ans)"], secteur:"Ouest", heures:20, dispos:["Sortie d’école","Soir"], vehicule:true, depuis:il(500), docs:[]},
+    {id:"i5", nom:"Corinne Payet", type:"Salarié", metiers:["Ménage","Repassage","Garde d’enfants (plus de 3 ans)"], secteur:"Nord", heures:15, dispos:["Matin","Sortie d’école","Soir"], vehicule:false, depuis:il(300), docs:[]},
+    {id:"i6", nom:"Johan Hoarau", type:"Salarié", metiers:["Ménage"], secteur:"Ouest", heures:10, dispos:["Matin","Après-midi"], vehicule:true, depuis:il(200), docs:[]},
+    {id:"i3", nom:"Olivier Clain", type:"Sous-traitant", metiers:["Jardinage","Petit bricolage"], secteur:"Sud", dispos:["Matin","Week-end"], vehicule:true, materiel:true, nsap:"SAP000000003 (fictif)", depuis:il(600), docs:[{nom:"Attestation de vigilance Urssaf", exp:dans(12)},{nom:"Attestation d’assurance RC pro", exp:dans(210)},{nom:"Récépissé de déclaration SAP", exp:null}]},
+    {id:"i4", nom:"Mélanie Pothin", type:"Sous-traitant", metiers:["Soutien scolaire"], secteur:"Est", dispos:["Après-midi","Soir"], vehicule:true, nsap:"SAP000000004 (fictif)", depuis:il(700), docs:[{nom:"Attestation de vigilance Urssaf", exp:dans(-5)},{nom:"Attestation d’assurance RC pro", exp:dans(90)},{nom:"Récépissé de déclaration SAP", exp:null}]}
   ];
   var k = [
     {id:"k1", nom:"Nathalie Fontaine", tel:"0692 55 44 33", commune:"Saint-André", services:[SERVICES[2]], intervenantId:"i4", logicielSap:true, depuis:il(230), demandeId:"d6"},
@@ -308,13 +312,13 @@ function graine(){
   ];
   var mails = ["c.hoarau","famille.payet","g.riviere.974","l.fontaine","m.grondin","s.techer","a.dijoux","j.ethève","n.boyer","p.lebon","r.maillot","v.nativel","e.clain","b.mussard"];
   var ins = mails.map(function(m, x){ return {email: norm(m).replace(/ /g,".") + "@exemple.fr", t: il(24 * (2 + x * 3)), actif: x !== 6, desinscritLe: x === 6 ? il(30) : null}; });
-  return {v:1, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
+  return {v:2, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
 }
 
 /* ---------- État ---------- */
 var etat, utilisatrice = "Manon", ouvert = null, filtreSecteur = "Tous", recherche = "", ongletInterv = "Salarié";
 function charger(){
-  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 1) return e; } } catch(x){}
+  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 2) return e; } } catch(x){}
   return graine();
 }
 function sauver(){ try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch(x){} }
@@ -358,6 +362,51 @@ function verifsOk(c){
 }
 function aValiderPar(c, qui){ return c.etape === "Validation direction" && !c.validations[qui]; }
 
+/* ---------- Analyse du besoin et suggestion d'intervenants ---------- */
+var JOURS = ["Lun","Mar","Mer","Jeu","Ven","Sam"];
+var MOMENTS = ["Matin","Après-midi","Sortie d’école","Soir","Week-end","Vacances scolaires"];
+var METIERS_PAR_POLE = {
+  "L’Intendance : ménage et repassage": ["Ménage","Repassage"],
+  "La Relève : garde d’enfants": ["Garde d’enfants (plus de 3 ans)"],
+  "La Relève : soutien scolaire": ["Soutien scolaire"],
+  "Le Bureau : aide administrative": ["Aide administrative"],
+  "Le Bureau : assistance informatique": ["Assistance informatique"],
+  "Le Terrain : jardinage et petit bricolage": ["Jardinage","Petit bricolage"]
+};
+function metiersRequis(d){ return METIERS_PAR_POLE[d.service] || null; }
+function besoinDe(d){ d.besoin = d.besoin || {jours:[], moments:[]}; d.besoin.jours = d.besoin.jours || []; d.besoin.moments = d.besoin.moments || []; return d.besoin; }
+function manquesBesoin(d){
+  var b = besoinDe(d), m = [];
+  if (!b.jours.length && !b.moments.length) m.push("jours ou moments");
+  if (!b.frequence) m.push("fréquence");
+  if (!b.heures) m.push("heures par intervention");
+  if (!b.acces) m.push("accès au domicile");
+  var p = pole(d.service);
+  if (p === "L’Intendance" && !b.surface) m.push("surface du logement");
+  if (d.service === "La Relève : garde d’enfants" && !b.enfants) m.push("enfants");
+  if (d.service === "La Relève : garde d’enfants" && !b.autorises) m.push("personnes autorisées");
+  if (p === "Le Terrain" && !b.terrain) m.push("surface du terrain");
+  return m;
+}
+function suggestions(d){
+  var req = metiersRequis(d), b = besoinDe(d), sect = secteurDe(d.commune);
+  return etat.intervenants.map(function(i){
+    var metier = !req || req.some(function(m){ return i.metiers.indexOf(m) >= 0; });
+    if (!metier) return null;
+    var raisons = [], score = 3, bloque = "";
+    if (i.secteur === sect) { score += 2; raisons.push({ok:true, txt:"Secteur " + sect}); } else raisons.push({ok:false, txt:"Secteur " + i.secteur});
+    var communs = b.moments.filter(function(m){ return (i.dispos || []).indexOf(m) >= 0; });
+    if (!b.moments.length) raisons.push({ok:null, txt:"Moments non précisés"});
+    else if (communs.length) { score += 2; raisons.push({ok:true, txt:"Disponible : " + communs.join(", ").toLowerCase()}); }
+    else raisons.push({ok:false, txt:"Pas disponible sur ces moments"});
+    if (b.vehiculeRequis) { if (i.vehicule) { score += 1; raisons.push({ok:true, txt:"Véhiculé"}); } else raisons.push({ok:false, txt:"Sans véhicule"}); }
+    if (pole(d.service) === "Le Terrain" && b.materiel === false) { if (i.materiel) { score += 1; raisons.push({ok:true, txt:"A son matériel"}); } else raisons.push({ok:false, txt:"Matériel à fournir"}); }
+    if (i.type === "Sous-traitant" && alertesInterv(i).some(function(a){ return a.cls === "critique"; })) bloque = "Document expiré : impossible de lui confier une mission tant qu’il n’est pas à jour.";
+    var charge = etat.clients.filter(function(k){ return k.intervenantId === i.id; }).length;
+    return {i:i, score:score, raisons:raisons, bloque:bloque, charge:charge};
+  }).filter(Boolean).sort(function(a, b2){ return (!!a.bloque - !!b2.bloque) || (b2.score - a.score) || (a.charge - b2.charge); });
+}
+
 /* ---------- Navigation ---------- */
 var VUES = [
   {id:"tableau", nom:"Tableau de bord"},
@@ -393,6 +442,8 @@ function vueTableau(){
   urg.filter(function(d){ return !enRetard(d); }).forEach(function(d){ taches.push({n:"attention", txt:"Demande urgente : " + d.nom, sous:court(d.service) + " · " + d.commune, ouvrir:"demandes:" + d.id}); });
   aVal.forEach(function(c){ taches.push({n:"attention", txt:"Valider le recrutement de " + c.prenom + " " + c.nom, sous:"Votre accord est requis (article 17 des statuts)", ouvrir:"candidats:" + c.id}); });
   etat.intervenants.forEach(function(i){ (i.docs||[]).forEach(function(doc){ var e = etatDoc(doc); if (e.cls !== "ok") taches.push({n:e.cls, txt:doc.nom + " de " + i.nom, sous:e.txt + ". Sans attestation à jour, vous êtes solidairement responsable en cas de travail dissimulé.", ouvrir:"intervenants:" + i.id}); }); });
+  etat.demandes.filter(function(d){ return d.affectation && d.affectation.statut === "Proposée"; }).forEach(function(d){ var iv = trouve("intervenants", d.affectation.intervenantId); taches.push({n:"", txt:"Relancer " + (iv ? iv.nom : "le sous-traitant") + " : mission pour " + d.nom, sous:"Proposée " + relatif(d.affectation.t), ouvrir:"demandes:" + d.id}); });
+  etat.demandes.filter(function(d){ return (d.statut === "Devis envoyé" || d.statut === "Signée") && !(d.affectation && d.affectation.statut !== "Refusée"); }).forEach(function(d){ taches.push({n:d.statut === "Signée" ? "attention" : "", txt:"Trouver un intervenant pour " + d.nom, sous:court(d.service) + " · " + d.commune + (manquesBesoin(d).length ? " · besoin à compléter" : ""), ouvrir:"demandes:" + d.id}); });
   etat.clients.filter(function(k){ return !k.logicielSap; }).forEach(function(k){ taches.push({n:"", txt:"Créer " + k.nom + " dans le logiciel de facturation SAP", sous:"Client depuis le " + jour(k.depuis), ouvrir:"clients:" + k.id}); });
   nouv.filter(function(d){ return !d.urgent && !enRetard(d); }).forEach(function(d){ taches.push({n:"", txt:"Rappeler " + d.nom, sous:"Avant " + dateHeure(echeance(d.recu)), ouvrir:"demandes:" + d.id}); });
   var actives = etat.demandes.filter(function(d){ return d.statut !== "Perdue"; });
@@ -438,6 +489,13 @@ function carteDemande(d){
   if (enRetard(d)) p.push('<span class="puce critique">Hors délai</span>');
   else if (d.statut === "Nouvelle") p.push('<span class="puce">Avant ' + h(fmt(echeance(d.recu),{weekday:"short",hour:"2-digit",minute:"2-digit"})) + '</span>');
   if (d.famille) p.push('<span class="puce or">Famille en uniforme</span>');
+  if (d.statut !== "Perdue" && d.statut !== "Nouvelle") {
+    var a = d.affectation;
+    if (a && a.statut === "Proposée") p.push('<span class="puce attention">Mission proposée</span>');
+    else if (a && a.statut !== "Refusée") p.push('<span class="puce ok">Intervenant trouvé</span>');
+    else if (manquesBesoin(d).length) p.push('<span class="puce">Besoin à compléter</span>');
+    else p.push('<span class="puce attention">À affecter</span>');
+  }
   return '<button class="carte" data-ouvrir="demandes:' + d.id + '"><b>' + h(d.nom) + '</b><span class="meta">' + h(court(d.service)) + '</span><span class="meta">' + h(d.commune) + ' · ' + secteurDe(d.commune) + ' · ' + relatif(d.recu) + '</span>' + (p.length ? '<span class="puces">' + p.join("") + '</span>' : '') + '</button>';
 }
 
@@ -502,6 +560,61 @@ function journalHtml(o){
 function tiroir(titre, sousTitre, corps){
   return '<div class="voile" data-fermer></div><aside class="tiroir" role="dialog" aria-modal="true" aria-label="' + h(titre) + '"><div class="tiroir-tete"><div><h2>' + h(titre) + '</h2><p>' + sousTitre + '</p></div><button class="fermer" data-fermer aria-label="Fermer">×</button></div><div class="tiroir-corps">' + corps + '</div></aside>';
 }
+function champB(cle, label, val, type, attrs){
+  return '<div class="champ"><label for="b-' + cle + '">' + label + '</label><input id="b-' + cle + '" data-besoin="' + cle + '" type="' + (type || "text") + '" value="' + h(val || "") + '"' + (attrs || "") + '></div>';
+}
+function selectB(cle, label, val, options){
+  return '<div class="champ"><label for="b-' + cle + '">' + label + '</label><select id="b-' + cle + '" data-besoin="' + cle + '"><option value="">À préciser</option>' + options.map(function(o){ return '<option' + (o === val ? ' selected' : '') + '>' + h(o) + '</option>'; }).join("") + '</select></div>';
+}
+function zoneB(cle, label, val, ph){
+  return '<div class="champ large"><label for="b-' + cle + '">' + label + '</label><textarea id="b-' + cle + '" data-besoin="' + cle + '" placeholder="' + h(ph || "") + '">' + h(val || "") + '</textarea></div>';
+}
+function cochesB(cle, label, liste, choisis){
+  return '<fieldset class="champ large"><legend>' + label + '</legend><div class="grille-coches" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">' + liste.map(function(x){ return '<label><input type="checkbox" data-besoin-liste="' + cle + '" value="' + h(x) + '"' + (choisis.indexOf(x) >= 0 ? ' checked' : '') + '><span>' + h(x) + '</span></label>'; }).join("") + '</div></fieldset>';
+}
+function besoinHtml(d){
+  var b = besoinDe(d), p = pole(d.service), manques = manquesBesoin(d);
+  var specif = '';
+  if (p === "L’Intendance" || d.service === "Plusieurs services") specif += selectB("logement","Logement",b.logement,["Maison","Appartement"]) + champB("surface","Surface (m²)",b.surface,"number",' min="0"') + champB("pieces","Nombre de pièces",b.pieces,"number",' min="0"') + champB("animaux","Animaux",b.animaux) +
+    '<div class="coches large"><label><input type="checkbox" data-besoin-bool="materiel"' + (b.materiel ? ' checked' : '') + '><span>Produits et matériel fournis par le client</span></label><label><input type="checkbox" data-besoin-bool="repassage"' + (b.repassage ? ' checked' : '') + '><span>Repassage inclus</span></label></div>';
+  if (p === "La Relève" || d.service === "Plusieurs services") specif += zoneB("enfants","Enfants (prénom, âge, école), un par ligne",b.enfants,"Léo, 4 ans, école maternelle…") + champB("autorises","Personnes autorisées à récupérer les enfants",b.autorises) +
+    zoneB("sante","Informations de santé utiles (allergie, traitement)",b.sante,"Uniquement avec l’accord exprès des parents") +
+    (b.sante ? '<p class="vide large" style="grid-column:1/-1">Information de santé : utilisée avec l’accord exprès des parents, supprimée à la fin de la prestation.</p>' : '');
+  if (p === "Le Terrain") specif += champB("terrain","Surface du terrain (m²)",b.terrain,"number",' min="0"') + '<div class="coches" style="align-self:end"><label><input type="checkbox" data-besoin-bool="materiel"' + (b.materiel ? ' checked' : '') + '><span>Matériel fourni par le client</span></label></div>';
+  if (p === "Le Bureau") specif += zoneB("dossiers","Dossiers et accès nécessaires",b.dossiers,"Identifiants FranceConnect du client, courriers à apporter…");
+  return '<section class="bloc"><h3>Analyse du besoin</h3>' +
+    (manques.length ? '<div class="encadre attention" style="margin-bottom:10px"><p>À compléter pendant l’appel : ' + h(manques.join(", ")) + '.</p></div>' : '<div class="encadre ok" style="margin-bottom:10px"><p>Fiche complète : le devis et l’affectation peuvent être préparés.</p></div>') +
+    '<div class="formulaire">' +
+      cochesB("jours","Jours souhaités",JOURS,b.jours) + cochesB("moments","Moments de la journée",MOMENTS,b.moments) +
+      selectB("frequence","Fréquence",b.frequence,["Chaque semaine","Tous les 15 jours","Chaque mois","Ponctuel"]) + champB("heures","Heures par intervention",b.heures,"number",' min="0.5" step="0.5"') +
+      champB("debut","Date de début souhaitée",b.debut,"date") + selectB("acces","Accès au domicile",b.acces,["Présent pendant l’intervention","Remise de clés","Code d’accès","Boîte à clés"]) +
+      specif +
+      '<div class="coches large"><label><input type="checkbox" data-besoin-bool="vehiculeRequis"' + (b.vehiculeRequis ? ' checked' : '') + '><span>Intervenant véhiculé nécessaire (sorties d’école, courses, déplacements)</span></label></div>' +
+      zoneB("consignes","Consignes",b.consignes,"Pièces prioritaires, produits, habitudes de la famille…") +
+    '</div></section>';
+}
+function suggestionsHtml(d){
+  var a = d.affectation;
+  if (a && a.statut !== "Refusée") {
+    var i = trouve("intervenants", a.intervenantId);
+    if (i) {
+      var etatTxt = a.statut === "Affecté" ? '<span class="puce ok">Affecté(e)</span>' : a.statut === "Acceptée" ? '<span class="puce ok">Mission acceptée</span>' : '<span class="puce attention">Proposée, en attente de réponse</span>';
+      var actions = a.statut === "Proposée" ? '<div class="actions" style="margin-top:8px"><button class="btn btn-plein" data-action="mission-acceptee">Il a accepté</button><button class="btn" data-action="mission-refusee">Il a refusé</button></div><p class="vide">Dans la version réelle, le sous-traitant répond lui-même depuis son espace.</p>' : '<div class="actions" style="margin-top:8px"><button class="btn" data-action="desaffecter">Changer d’intervenant</button></div>';
+      return '<section class="bloc"><h3>Intervenant</h3><div class="validation"><span><strong>' + h(i.nom) + '</strong><br><small style="color:var(--doux)">' + (i.type === "Salarié" ? "Salarié(e) · affectation" : "Sous-traitant(e) · proposition de mission") + ' · ' + dateHeure(a.t) + '</small></span>' + etatTxt + '</div>' + actions + '</section>';
+    }
+  }
+  var s = suggestions(d);
+  var refus = a && a.statut === "Refusée" ? trouve("intervenants", a.intervenantId) : null;
+  return '<section class="bloc"><h3>Intervenants suggérés</h3>' +
+    (refus ? '<p class="vide">' + h(refus.nom) + ' a refusé la mission. Choisissez une autre personne.</p>' : '') +
+    (s.length ? '<div class="validations">' + s.map(function(x){
+      var bouton = x.bloque ? '' : (x.i.type === "Salarié" ? '<button class="btn btn-plein" data-affecter="' + x.i.id + '">Affecter</button>' : '<button class="btn" data-affecter="' + x.i.id + '">Proposer la mission</button>');
+      return '<div class="validation" style="align-items:flex-start"><span style="min-width:0"><strong>' + h(x.i.nom) + '</strong> <small style="color:var(--doux)">' + (x.i.type === "Salarié" ? "salarié(e)" : "sous-traitant(e)") + ' · ' + x.charge + ' client' + (x.charge > 1 ? 's' : '') + '</small><span class="puces" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">' +
+        x.raisons.map(function(r){ return '<span class="puce ' + (r.ok === true ? 'ok' : r.ok === false ? 'attention' : '') + '">' + h(r.txt) + '</span>'; }).join("") + '</span>' +
+        (x.bloque ? '<small style="color:var(--critique);display:block;margin-top:4px">' + h(x.bloque) + '</small>' : '') + '</span>' + bouton + '</div>';
+    }).join("") + '</div>' : '<div class="encadre attention"><p>Aucun intervenant ne fait ce métier pour l’instant. ' + h(String(etat.candidats.filter(function(c){ return c.etape !== "Non retenue" && c.etape !== "Recrutée" && (metiersRequis(d) || []).some(function(m){ return c.metiers.indexOf(m) >= 0; }); }).length)) + ' candidature(s) en cours pour ce métier.</p></div>') +
+    '<p class="vide">Un salarié reçoit une affectation. Un sous-traitant reçoit une proposition qu’il est libre de refuser.</p></section>';
+}
 function ficheDemande(d){
   var actions = '';
   if (d.statut === "Signée" && !d.clientId) actions = '<div class="actions"><button class="btn btn-plein" data-action="creer-client">Créer la fiche client</button></div>';
@@ -520,6 +633,7 @@ function ficheDemande(d){
       '<dt>Urgent</dt><dd>' + (d.urgent ? '<span class="puce attention">Oui, sous 24 à 48 h</span>' : 'Non') + '</dd>' +
       '<dt>Message</dt><dd>' + (d.message ? h(d.message) : '<span class="vide">Aucun</span>') + '</dd>' +
     '</dl></section>' +
+    (d.statut !== "Perdue" ? besoinHtml(d) + suggestionsHtml(d) : '') +
     (d.famille ? '<div class="encadre"><p><strong>Famille en uniforme.</strong> Pensez à la compensation de l’absence de l’action sociale des armées : la famille la demande à la fin de l’absence, avec vos factures.</p></div>' : '') +
     actions + journalHtml(d));
 }
@@ -614,7 +728,10 @@ function rendreTiroir(){
     html = {demandes:ficheDemande, candidats:ficheCandidat, intervenants:ficheIntervenant, clients:ficheClient}[ouvert.type](o);
   }
   var scroll = $(".tiroir-corps", c) ? $(".tiroir-corps", c).scrollTop : 0;
+  var deja = $(".tiroir", c) && c.dataset.cle === ouvert.type + ":" + (ouvert.id || "");
   c.innerHTML = html;
+  c.dataset.cle = ouvert.type + ":" + (ouvert.id || "");
+  if (deja) $(".tiroir", c).classList.add("sans-anim");
   if ($(".tiroir-corps", c)) $(".tiroir-corps", c).scrollTop = scroll;
   if (ouvert.type === "nouvelle") majDemarches();
 }
@@ -638,6 +755,14 @@ document.addEventListener("click", function(e){
     var p = t.dataset.ouvrir.split(":");
     ouvert = {type:p[0], id:p[1]}; rendreTiroir(); var tc = $(".tiroir-corps"); if (tc) tc.scrollTop = 0; return;
   }
+  if (t.dataset.affecter) {
+    var od = ouvert && trouve("demandes", ouvert.id), iv2 = trouve("intervenants", t.dataset.affecter);
+    if (!od || !iv2) return;
+    od.affectation = {intervenantId:iv2.id, statut: iv2.type === "Salarié" ? "Affecté" : "Proposée", t:Date.now()};
+    ajouterNote(od, iv2.type === "Salarié" ? "Affectation : " + iv2.nom + "." : "Mission proposée à " + iv2.nom + " (sous-traitant).");
+    maj(iv2.type === "Salarié" ? iv2.nom + " est affecté(e) à cette demande." : "Mission proposée à " + iv2.nom + ". En attente de sa réponse.");
+    return;
+  }
   if (t.dataset.secteur) { filtreSecteur = t.dataset.secteur; rendre(); return; }
   if (t.dataset.onglet) { ongletInterv = t.dataset.onglet; rendre(); return; }
   if (t.dataset.desinscrire !== undefined) { var x = etat.inscrits[+t.dataset.desinscrire]; x.actif = false; x.desinscritLe = Date.now(); maj("Adresse désinscrite. Elle ne sera plus jamais exportée."); return; }
@@ -658,11 +783,15 @@ document.addEventListener("click", function(e){
     return;
   }
   if (a === "creer-client" && o) {
-    var k = {id:id("k"), nom:o.nom, tel:o.tel, commune:o.commune, services:[o.service], intervenantId:"", logicielSap:false, depuis:Date.now(), demandeId:o.id};
+    var af = o.affectation && (o.affectation.statut === "Affecté" || o.affectation.statut === "Acceptée") ? o.affectation.intervenantId : "";
+    var k = {id:id("k"), nom:o.nom, tel:o.tel, commune:o.commune, services:[o.service], intervenantId:af, logicielSap:false, depuis:Date.now(), demandeId:o.id};
     etat.clients.push(k); o.clientId = k.id; ajouterNote(o, "Fiche client créée.");
-    ouvert = {type:"clients", id:k.id}; maj("Fiche client créée. Il reste à affecter un intervenant.");
+    ouvert = {type:"clients", id:k.id}; maj(af ? "Fiche client créée avec son intervenant. Reste à la créer dans le logiciel SAP." : "Fiche client créée. Il reste à affecter un intervenant.");
     return;
   }
+  if (a === "mission-acceptee" && o) { o.affectation.statut = "Acceptée"; o.affectation.t = Date.now(); var ia = trouve("intervenants", o.affectation.intervenantId); ajouterNote(o, (ia ? ia.nom : "Le sous-traitant") + " accepte la mission."); maj("Mission acceptée."); return; }
+  if (a === "mission-refusee" && o) { o.affectation.statut = "Refusée"; var ir = trouve("intervenants", o.affectation.intervenantId); ajouterNote(o, (ir ? ir.nom : "Le sous-traitant") + " refuse la mission."); maj("Refus noté. Proposez la mission à quelqu’un d’autre."); return; }
+  if (a === "desaffecter" && o) { var iv = trouve("intervenants", o.affectation.intervenantId); ajouterNote(o, "Intervenant retiré : " + (iv ? iv.nom : "") + "."); o.affectation = null; maj("Intervenant retiré."); return; }
   if (a === "valider" && o) {
     o.validations[utilisatrice] = Date.now(); ajouterNote(o, utilisatrice + " donne son accord (" + o.contrat.toLowerCase() + ").");
     if (o.etape !== "Validation direction") o.etape = "Validation direction";
@@ -674,7 +803,7 @@ document.addEventListener("click", function(e){
     o.etape = "Recrutée"; o.dernierContact = Date.now(); ajouterNote(o, "Recruté(e) comme " + o.contrat.toLowerCase() + ".");
     var sect = o.zones[0] || secteurDe(o.commune);
     var docs = o.contrat === "Sous-traitant" ? [{nom:"Attestation de vigilance Urssaf", exp:Date.now() + 180 * J},{nom:"Attestation d’assurance RC pro", exp:Date.now() + 365 * J},{nom:"Récépissé de déclaration SAP", exp:null}] : [];
-    var nouvel = {id:id("i"), nom:o.prenom + " " + o.nom, type:o.contrat, metiers:o.metiers.slice(), secteur:sect, heures:o.contrat === "Salarié" ? 20 : null, nsap:o.nsap, depuis:Date.now(), docs:docs};
+    var nouvel = {id:id("i"), nom:o.prenom + " " + o.nom, type:o.contrat, metiers:o.metiers.slice(), secteur:sect, heures:o.contrat === "Salarié" ? 20 : null, dispos:o.dispos.slice(), vehicule:true, nsap:o.nsap, depuis:Date.now(), docs:docs};
     etat.intervenants.push(nouvel); ongletInterv = o.contrat;
     maj("Fiche intervenant créée pour " + nouvel.nom + ".");
     return;
@@ -690,6 +819,14 @@ document.addEventListener("change", function(e){
   var o = ouvert && ouvert.type !== "nouvelle" ? trouve(ouvert.type, ouvert.id) : null;
   if (t.id === "f-service") { majDemarches(); return; }
   if (!o) return;
+  if (t.dataset.besoin) { var bb = besoinDe(o); bb[t.dataset.besoin] = t.type === "number" ? (t.value === "" ? "" : Number(t.value)) : t.value; maj(); return; }
+  if (t.dataset.besoinBool) { besoinDe(o)[t.dataset.besoinBool] = t.checked; maj(); return; }
+  if (t.dataset.besoinListe) {
+    var lst = besoinDe(o)[t.dataset.besoinListe];
+    if (t.checked && lst.indexOf(t.value) < 0) lst.push(t.value);
+    if (!t.checked) lst.splice(lst.indexOf(t.value), 1);
+    maj(); return;
+  }
   if (t.dataset.verif) { o.verifs[t.dataset.verif] = t.checked; ajouterNote(o, (t.checked ? "Vérification faite : " : "Vérification annulée : ") + t.parentNode.textContent.trim() + "."); if (t.checked && o.etape === "Reçue") o.etape = "Premier appel"; maj(); return; }
   if (t.dataset.contrat) {
     o.contrat = t.dataset.contrat;
