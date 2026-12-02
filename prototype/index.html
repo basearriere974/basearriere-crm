@@ -1,0 +1,748 @@
+<title>Base Arrière CRM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Serif+Display&display=swap">
+<style>
+/* Mise en page : rail de navigation vert vétiver à gauche (en haut sur téléphone), plan de travail crème à droite, fiches en tiroir latéral. Charte reprise du site basearriere.com. */
+:root{
+  --fond:#F5EFE3; --surface:#FBF6EE; --surface-2:#F1E9D8; --encre:#1E241B; --doux:#56614F;
+  --vetiver:#2E3A2B; --terre:#9A4A2E; --or:#B48A43; --filet:rgba(46,58,43,.16);
+  --nav:#2E3A2B; --nav-texte:#EEE6D3; --nav-doux:#B9B3A2; --nav-actif:#3F4E3A;
+  --ok:#2F6B3B; --ok-fond:#E3EDDF; --attention:#8A5D0F; --attention-fond:#F6EAD0; --critique:#A3321F; --critique-fond:#F6DED6;
+  --ombre:0 18px 48px rgba(30,36,27,.18);
+  --serif:"DM Serif Display","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:"DM Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --fond:#171C15; --surface:#20271D; --surface-2:#283124; --encre:#EEE6D3; --doux:#B9B3A2;
+  --vetiver:#A9BC9E; --terre:#E0916B; --or:#D9B56E; --filet:rgba(238,230,211,.16);
+  --nav:#11150F; --nav-texte:#EEE6D3; --nav-doux:#9E988A; --nav-actif:#2B3627;
+  --ok:#8CC48F; --ok-fond:#1F3320; --attention:#E2B65C; --attention-fond:#3A2F17; --critique:#F08C76; --critique-fond:#3E211A;
+  --ombre:0 18px 48px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --fond:#171C15; --surface:#20271D; --surface-2:#283124; --encre:#EEE6D3; --doux:#B9B3A2;
+  --vetiver:#A9BC9E; --terre:#E0916B; --or:#D9B56E; --filet:rgba(238,230,211,.16);
+  --nav:#11150F; --nav-texte:#EEE6D3; --nav-doux:#9E988A; --nav-actif:#2B3627;
+  --ok:#8CC48F; --ok-fond:#1F3320; --attention:#E2B65C; --attention-fond:#3A2F17; --critique:#F08C76; --critique-fond:#3E211A;
+  --ombre:0 18px 48px rgba(0,0,0,.5); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--fond);color:var(--encre);font-family:var(--sans);font-size:15px;line-height:1.5}
+h1,h2,h3{font-family:var(--serif);font-weight:400;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+/* Rail */
+.rail{background:var(--nav);color:var(--nav-texte);padding-block:22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh}
+.marque{display:flex;align-items:center;gap:10px}
+.marque svg{width:38px;height:38px;flex:none}
+.marque b{font-family:var(--serif);font-weight:400;font-size:1.3rem;display:block;line-height:1.1}
+.marque small{color:var(--nav-doux);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--nav-texte);text-decoration:none;padding:9px 12px;border-radius:8px;font-weight:500}
+.nav a:hover{background:var(--nav-actif)}
+.nav a[aria-current="page"]{background:var(--nav-actif);box-shadow:inset 3px 0 0 var(--or)}
+.nav .compte{background:rgba(255,255,255,.1);border-radius:99px;padding:0 8px;font-size:.78rem;font-variant-numeric:tabular-nums}
+.nav .compte.alerte{background:var(--terre);color:#fff}
+.rail-pied{margin-top:auto;display:grid;gap:10px;font-size:.82rem;color:var(--nav-doux)}
+.rail-pied label{display:grid;gap:4px}
+.rail-pied select{background:var(--nav-actif);border:1px solid rgba(238,230,211,.2);border-radius:8px;padding:7px 8px;color:var(--nav-texte)}
+.btn-rail{background:none;border:1px solid rgba(238,230,211,.25);color:var(--nav-texte);border-radius:8px;padding:7px 10px;text-align:left}
+.btn-rail.confirmer{background:var(--terre);border-color:var(--terre)}
+/* Plan de travail */
+.travail{min-width:0;padding-block:26px 60px;padding-left:max(16px,2.4vw);padding-right:max(16px,env(safe-area-inset-right,0px),2.4vw)}
+.bandeau-demo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--attention-fond);color:var(--attention);border-radius:10px;padding:9px 14px;font-size:.86rem;margin-bottom:22px}
+.bandeau-demo strong{font-weight:600}
+.entete-vue{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.entete-vue h1{font-size:clamp(1.7rem,3vw,2.3rem)}
+.entete-vue p{margin:4px 0 0;color:var(--doux);max-width:62ch}
+.btn{border:1px solid var(--filet);background:var(--surface);border-radius:9px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--vetiver)}
+.btn-plein{background:var(--vetiver);border-color:var(--vetiver);color:var(--fond)}
+.btn-plein:hover{filter:brightness(1.08)}
+.btn-terre{background:var(--terre);border-color:var(--terre);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn-lien{background:none;border:none;color:var(--terre);padding:0;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+/* Puces d'état */
+.puce{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:2px 9px;font-size:.76rem;font-weight:600;white-space:nowrap;background:var(--surface-2);color:var(--doux)}
+.puce.ok{background:var(--ok-fond);color:var(--ok)}
+.puce.attention{background:var(--attention-fond);color:var(--attention)}
+.puce.critique{background:var(--critique-fond);color:var(--critique)}
+.puce.or{background:var(--surface-2);color:var(--terre)}
+/* Tableau de bord */
+.chiffres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.chiffre{background:var(--surface);border:1px solid var(--filet);border-radius:12px;padding:14px 16px;display:grid;gap:2px;text-align:left}
+.chiffre .val{font-family:var(--serif);font-size:2.3rem;line-height:1;font-variant-numeric:tabular-nums}
+.chiffre .lib{font-weight:600}
+.chiffre .sous{color:var(--doux);font-size:.84rem}
+.chiffre.critique{border-color:var(--critique)}
+.chiffre.critique .val{color:var(--critique)}
+.deux-col{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+.panneau{background:var(--surface);border:1px solid var(--filet);border-radius:12px;padding:16px 18px}
+.panneau h2{font-size:1.3rem;margin-bottom:10px}
+.taches{list-style:none;margin:0;padding:0;display:grid}
+.taches li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--filet)}
+.taches li:first-child{border-top:0}
+.taches .barre{width:4px;align-self:stretch;border-radius:4px;background:var(--surface-2);flex:none}
+.taches .barre.critique{background:var(--critique)}
+.taches .barre.attention{background:var(--or)}
+.taches .txt{min-width:0;flex:1}
+.taches .txt small{display:block;color:var(--doux)}
+.secteurs{display:grid;gap:10px}
+.secteur-ligne{display:grid;grid-template-columns:64px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:.9rem}
+.secteur-ligne .piste{height:10px;background:var(--surface-2);border-radius:6px;overflow:hidden}
+.secteur-ligne .piste i{display:block;height:100%;background:var(--vetiver);border-radius:6px}
+.secteur-ligne b{font-variant-numeric:tabular-nums;text-align:right}
+/* Outils */
+.outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.recherche{flex:1 1 220px;min-width:0;border:1px solid var(--filet);background:var(--surface);border-radius:9px;padding:8px 12px}
+.filtre{border:1px solid var(--filet);background:var(--surface);border-radius:99px;padding:5px 12px;font-size:.86rem}
+.filtre[aria-pressed="true"]{background:var(--vetiver);color:var(--fond);border-color:var(--vetiver)}
+/* Colonnes de suivi */
+.colonnes-boite{overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.colonnes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;min-width:min-content}
+.colonne{background:var(--surface-2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start;min-width:0}
+.colonne h3{font-family:var(--sans);font-size:.8rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--doux);display:flex;justify-content:space-between;padding:2px 4px}
+.carte{background:var(--surface);border:1px solid var(--filet);border-radius:10px;padding:10px 12px;text-align:left;display:grid;gap:5px;width:100%}
+.carte:hover{border-color:var(--vetiver)}
+.carte b{font-weight:600}
+.carte .meta{color:var(--doux);font-size:.84rem}
+.carte .puces{display:flex;flex-wrap:wrap;gap:5px}
+.vide{color:var(--doux);font-size:.85rem;padding:6px 4px}
+/* Tableaux */
+.table-boite{overflow-x:auto;background:var(--surface);border:1px solid var(--filet);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:var(--doux);font-weight:600;text-align:left;padding:10px 14px;border-bottom:1px solid var(--filet)}
+td{padding:10px 14px;border-bottom:1px solid var(--filet);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums}
+.ligne-cliquable{cursor:pointer}
+.ligne-cliquable:hover td{background:var(--surface-2)}
+.onglets{display:flex;gap:6px;margin-bottom:14px}
+/* Tiroir */
+.voile{position:fixed;inset:0;background:rgba(17,21,15,.45);z-index:20}
+.tiroir{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--fond);z-index:21;box-shadow:var(--ombre);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+.tiroir-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid var(--filet)}
+.tiroir-tete h2{font-size:1.6rem}
+.tiroir-tete p{margin:2px 0 0;color:var(--doux);font-size:.9rem}
+.fermer{border:none;background:var(--surface-2);border-radius:99px;width:34px;height:34px;font-size:1.2rem;flex:none}
+.tiroir-corps{overflow-y:auto;padding:16px 20px 30px;display:grid;gap:18px;align-content:start}
+.bloc h3{font-family:var(--sans);font-size:.78rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--doux);margin-bottom:8px}
+.etapes{display:flex;flex-wrap:wrap;gap:6px}
+.etapes button{border:1px solid var(--filet);background:var(--surface);border-radius:99px;padding:5px 11px;font-size:.84rem}
+.etapes button[aria-pressed="true"]{background:var(--vetiver);color:var(--fond);border-color:var(--vetiver)}
+.fiche{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;margin:0;font-size:.92rem}
+.fiche dt{color:var(--doux)}
+.fiche dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.encadre{border-radius:10px;padding:10px 14px;font-size:.9rem;background:var(--surface-2)}
+.encadre.ok{background:var(--ok-fond);color:var(--ok)}
+.encadre.attention{background:var(--attention-fond);color:var(--attention)}
+.encadre.critique{background:var(--critique-fond);color:var(--critique)}
+.encadre p{margin:0}
+.encadre p+p{margin-top:6px}
+.coches{display:grid;gap:6px}
+.coches label{display:flex;gap:8px;align-items:flex-start}
+.coches input{margin-top:4px}
+.choix-contrat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choix-contrat label{border:1px solid var(--filet);background:var(--surface);border-radius:10px;padding:9px 12px;display:flex;gap:8px;align-items:flex-start}
+.choix-contrat input{margin-top:4px}
+.validations{display:grid;gap:8px}
+.validation{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--filet);border-radius:10px;padding:9px 12px}
+.journal{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.journal li{border-left:2px solid var(--or);padding:2px 0 2px 10px;font-size:.9rem}
+.journal small{color:var(--doux);display:block}
+.ajout-note{display:flex;gap:8px}
+.ajout-note input{flex:1;min-width:0;border:1px solid var(--filet);background:var(--surface);border-radius:9px;padding:8px 10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.copie{display:inline-flex;gap:6px;align-items:center}
+.copie button{border:1px solid var(--filet);background:var(--surface);border-radius:6px;font-size:.75rem;padding:1px 7px}
+/* Formulaire */
+.formulaire{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formulaire .large{grid-column:1/-1}
+.champ{display:grid;gap:4px;min-width:0}
+.champ label,.champ legend{font-size:.86rem;font-weight:500}
+.champ input,.champ select,.champ textarea{border:1px solid var(--filet);background:var(--surface);border-radius:9px;padding:8px 10px;width:100%}
+.champ textarea{min-height:80px;resize:vertical}
+fieldset.champ{border:1px solid var(--filet);border-radius:10px;padding:8px 12px 10px}
+.grille-coches{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.88rem}
+.grille-coches label{display:flex;gap:6px;align-items:flex-start}
+.erreur{color:var(--critique);font-size:.82rem;min-height:1em}
+/* Divers */
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--encre);color:var(--fond);border-radius:10px;padding:10px 16px;z-index:40;box-shadow:var(--ombre);font-weight:500;max-width:calc(100% - 32px)}
+.note-pied{color:var(--doux);font-size:.82rem;margin-top:28px;max-width:70ch}
+.cartes-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+details.preuve{margin-bottom:14px}
+details.preuve summary{cursor:pointer;font-weight:500;color:var(--terre)}
+@media (max-width:980px){
+  .chiffres{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .deux-col{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:10px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:11;background:var(--nav)}
+  .marque svg{width:30px;height:30px}
+  .marque small{display:none}
+  .nav{flex-direction:row;overflow-x:auto;width:100%;order:3;gap:4px;scrollbar-width:none}
+  .nav a{white-space:nowrap;padding:7px 10px}
+  .nav a[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--or)}
+  .rail-pied{margin:0 0 0 auto;display:flex;align-items:center;gap:8px}
+  .rail-pied .cache-mobile{display:none}
+  .rail-pied label span{display:none}
+  .formulaire,.grille-coches,.choix-contrat{grid-template-columns:minmax(0,1fr)}
+  .fiche{grid-template-columns:minmax(0,1fr)}
+  .fiche dt{margin-top:6px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tiroir{animation:entree .22s ease-out}
+  @keyframes entree{from{transform:translateX(30px);opacity:.6}to{transform:none;opacity:1}}
+}
+</style>
+
+<div class="app">
+  <aside class="rail">
+    <div class="marque">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 24 L24 9 L42 24" fill="none" stroke="#C2683F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 32 L24 23 L35 32" fill="none" stroke="#B48A43" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 40 H40" fill="none" stroke="#EEE6D3" stroke-width="3" stroke-linecap="round"/></svg>
+      <span><b>Base Arrière</b><small>Back-office</small></span>
+    </div>
+    <nav class="nav" id="nav" aria-label="Sections du CRM"></nav>
+    <div class="rail-pied">
+      <label for="utilisatrice"><span>Connectée en tant que</span>
+        <select id="utilisatrice"><option>Manon</option><option>Charlotte</option></select>
+      </label>
+      <button type="button" class="btn-rail cache-mobile" id="reinit">Réinitialiser la démo</button>
+    </div>
+  </aside>
+  <main class="travail" id="travail" tabindex="-1">
+    <div class="bandeau-demo" role="note"><strong>Prototype de test</strong><span>Toutes les personnes et coordonnées sont fictives. Vos essais restent dans votre navigateur. N’y saisissez aucune donnée réelle de client ou de candidat.</span></div>
+    <div id="vue"></div>
+    <p class="note-pied">Prototype du CRM Base Arrière, décembre 2026. La version réelle sera hébergée chez OVH en France et recevra directement les formulaires du site.</p>
+  </main>
+</div>
+<div id="calque"></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var TZ = "Indian/Reunion";
+var CLE = "ba-crm-demo-v1";
+var H = 3600e3, J = 24 * H;
+
+/* ---------- Référentiels ---------- */
+var SECTEURS = {
+  Sud: ["Saint-Pierre","Le Tampon","Saint-Louis","Saint-Joseph","Entre-Deux","Petite-Île","Saint-Philippe","Cilaos","L’Étang-Salé","Les Avirons"],
+  Nord: ["Saint-Denis","Sainte-Marie","Sainte-Suzanne"],
+  Ouest: ["Saint-Paul","Le Port","La Possession","Saint-Leu","Trois-Bassins"],
+  Est: ["Saint-André","Saint-Benoît","Bras-Panon","Sainte-Rose","Salazie","Plaine-des-Palmistes"]
+};
+function norm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’'\-\s]+/g," ").trim(); }
+function secteurDe(commune){
+  var c = norm(commune);
+  for (var s in SECTEURS) if (SECTEURS[s].some(function(x){ return norm(x) === c; })) return s;
+  return "Hors zone";
+}
+var SERVICES = ["L’Intendance : ménage et repassage","La Relève : garde d’enfants","La Relève : soutien scolaire","Le Bureau : aide administrative","Le Bureau : assistance informatique","Le Terrain : jardinage et petit bricolage","Plusieurs services"];
+var DEMARCHES = ["Carte grise","Carte d’identité ou passeport","Permis de conduire","Double authentification et accès bloqués","Comptes en ligne (FranceConnect, impots.gouv, ameli, CAF)","Déclaration de revenus","CAF, retraite, Sécurité sociale, mutuelle","Changement d’adresse (déménagement, mutation)","Courrier, classement, résiliations","Ordinateur, imprimante, smartphone","Autre démarche"];
+var STATUTS_DEMANDE = ["Nouvelle","Rappelée","Devis envoyé","Signée","Perdue"];
+var ETAPES_CAND = ["Reçue","Premier appel","Entretien","Vérifications","Validation direction","Recrutée","Non retenue"];
+var METIERS_SALARIAT = ["Ménage","Repassage","Garde d’enfants (plus de 3 ans)"];
+var DIRIGEANTES = ["Manon","Charlotte"];
+
+/* ---------- Dates ---------- */
+function fmt(ts, opts){ return new Intl.DateTimeFormat("fr-FR", Object.assign({timeZone:TZ}, opts)).format(new Date(ts)); }
+function dateHeure(ts){ return fmt(ts,{weekday:"short",day:"numeric",month:"short"}) + " à " + fmt(ts,{hour:"2-digit",minute:"2-digit"}); }
+function jour(ts){ return fmt(ts,{day:"numeric",month:"short",year:"numeric"}); }
+function relatif(ts){
+  var d = Date.now() - ts, m = Math.round(d / 6e4);
+  if (m < 1) return "à l’instant";
+  if (m < 60) return "il y a " + m + " min";
+  var h = Math.round(m / 60); if (h < 24) return "il y a " + h + " h";
+  var j = Math.round(h / 24); return "il y a " + j + " j";
+}
+/* Engagement du site : réponse sous 24 heures ouvrées (lundi au vendredi) */
+function echeance(ts){
+  var t = ts, reste = 24;
+  while (reste > 0){
+    t += H;
+    var jSem = new Date(t + 4*H).getUTCDay(); /* heure de La Réunion = UTC+4, sans heure d'été */
+    if (jSem !== 0 && jSem !== 6) reste--;
+  }
+  return t;
+}
+
+/* ---------- Données fictives ---------- */
+function graine(){
+  var n = Date.now();
+  function il(h){ return n - h * H; }
+  function dans(jours){ return n + jours * J; }
+  function note(t, par, txt){ return {t:t, par:par, txt:txt}; }
+  var d = [
+    {id:"d1", recu:il(2), source:"Site", nom:"Sandrine Payet", tel:"0692 11 22 33", email:"sandrine.payet@exemple.fr", commune:"Saint-Pierre", service:SERVICES[0], demarches:[], date:"", heure:"", urgent:false, message:"Maison F4 avec jardin, 3 heures par semaine, plutôt le mardi matin.", statut:"Nouvelle", journal:[]},
+    {id:"d2", recu:il(31), source:"Site", nom:"Élodie Martin", tel:"0693 45 67 01", email:"elodie.martin@exemple.fr", commune:"Saint-Denis", service:SERVICES[1], demarches:[], date:"", heure:"16:00", urgent:true, message:"Mon conjoint, militaire, part en mission 4 mois à partir de janvier. Deux enfants de 4 et 7 ans, sortie d’école à 16 h.", statut:"Nouvelle", famille:true, journal:[]},
+    {id:"d3", recu:il(70), source:"Téléphone", nom:"Jean-Marc Hoarau", tel:"0262 35 10 20", email:"", commune:"Le Tampon", service:SERVICES[3], demarches:["Carte grise","Déclaration de revenus"], date:"", heure:"", urgent:false, message:"Personne âgée, préfère qu’on vienne à domicile le jeudi.", statut:"Rappelée", journal:[note(il(66),"Charlotte","Rappelé. Rendez-vous d’analyse du besoin jeudi 10 h.")]},
+    {id:"d4", recu:il(120), source:"Site", nom:"Aurélie Grondin", tel:"0692 70 80 90", email:"aurelie.grondin@exemple.fr", commune:"Saint-Paul", service:SERVICES[6], demarches:[], date:"", heure:"", urgent:false, message:"Arrivée sur l’île le 15 janvier (mutation). Grand ménage d’emménagement, puis ménage chaque semaine.", statut:"Devis envoyé", famille:true, journal:[note(il(118),"Manon","Appel de 25 min. Besoin : 6 h de grand ménage puis 3 h par semaine."),note(il(96),"Manon","Devis envoyé par e-mail.")]},
+    {id:"d5", recu:il(20), source:"Site", nom:"Kévin Técher", tel:"0693 12 98 76", email:"kevin.techer@exemple.fr", commune:"Saint-Leu", service:SERVICES[5], demarches:[], date:"", heure:"", urgent:false, message:"Débroussaillage et taille de haies, terrain de 600 m².", statut:"Nouvelle", journal:[]},
+    {id:"d6", recu:il(240), source:"Site", nom:"Nathalie Fontaine", tel:"0692 55 44 33", email:"nathalie.fontaine@exemple.fr", commune:"Saint-André", service:SERVICES[2], demarches:[], date:"", heure:"", urgent:false, message:"Fils en 3e, maths et français, deux fois par semaine.", statut:"Signée", clientId:"k1", journal:[note(il(230),"Charlotte","Devis accepté. Début le lundi suivant.")]},
+    {id:"d7", recu:il(290), source:"E-mail", nom:"Josiane Boyer", tel:"0692 00 11 22", email:"josiane.boyer@exemple.fr", commune:"Sainte-Marie", service:SERVICES[4], demarches:[], date:"", heure:"", urgent:false, message:"Installation d’une imprimante et d’une box.", statut:"Perdue", journal:[note(il(280),"Manon","Perdue : intervention ponctuelle d’une heure, la cliente a trouvé un dépanneur.")]},
+    {id:"d8", recu:il(27), source:"Site", nom:"Thomas Lebon", tel:"0693 66 77 88", email:"thomas.lebon@exemple.fr", commune:"Le Port", service:SERVICES[0], demarches:[], date:"", heure:"", urgent:false, message:"Appartement T3, tous les quinze jours.", statut:"Rappelée", journal:[note(il(25),"Charlotte","Messagerie. Rappeler demain matin.")]}
+  ];
+  function cand(o){ return Object.assign({verifs:{appel:false,entretien:false,references:false,casier:false}, contrat:null, validations:{Manon:null,Charlotte:null}, journal:[], dispos:[], zones:[]}, o); }
+  var c = [
+    cand({id:"c1", recu:il(100), prenom:"Priscilla", nom:"Nativel", tel:"0692 31 41 51", email:"priscilla.nativel@exemple.fr", commune:"Saint-Louis", metiers:["Ménage","Repassage"], dispos:["Matin","Après-midi"], zones:["Sud"], souhait:"Salariée", sap:"Non", etape:"Entretien", verifs:{appel:true,entretien:false,references:false,casier:false}, journal:[note(il(90),"Charlotte","Premier appel : 4 ans chez des particuliers, a son permis et un véhicule.")]}),
+    cand({id:"c2", recu:il(220), prenom:"Yannick", nom:"Maillot", tel:"0693 21 43 65", email:"yannick.maillot@exemple.fr", commune:"Saint-Joseph", metiers:["Jardinage","Petit bricolage"], dispos:["Matin","Week-end"], zones:["Sud"], souhait:"Indépendant", sap:"Oui", nsap:"SAP000000001 (fictif)", etape:"Validation direction", verifs:{appel:true,entretien:true,references:true,casier:false}, contrat:"Sous-traitant", validations:{Manon:il(20),Charlotte:null}, journal:[note(il(200),"Charlotte","Entretien : micro-entrepreneur depuis 2022, a son propre matériel et trois autres clients réguliers.")]}),
+    cand({id:"c3", recu:il(150), prenom:"Laetitia", nom:"Dijoux", tel:"0692 87 65 43", email:"laetitia.dijoux@exemple.fr", commune:"Saint-Pierre", metiers:["Garde d’enfants (plus de 3 ans)","Soutien scolaire"], dispos:["Sortie d’école","Soir","Vacances scolaires"], zones:["Sud"], souhait:"Les deux", sap:"Non", etape:"Vérifications", verifs:{appel:true,entretien:true,references:true,casier:false}, contrat:"Salarié", journal:[note(il(60),"Charlotte","Références vérifiées (2 familles). En attente de l’extrait de casier judiciaire.")]}),
+    cand({id:"c4", recu:il(30), prenom:"Rémi", nom:"Ethève", tel:"0693 10 20 30", email:"remi.etheve@exemple.fr", commune:"Saint-Denis", metiers:["Assistance informatique","Aide administrative"], dispos:["Après-midi","Soir"], zones:["Nord"], souhait:"Indépendant", sap:"Déclaration en cours", etape:"Premier appel"}),
+    cand({id:"c5", recu:il(8), prenom:"Sabrina", nom:"Lauret", tel:"0692 90 80 70", email:"sabrina.lauret@exemple.fr", commune:"Le Tampon", metiers:["Ménage"], dispos:["Matin"], zones:["Sud"], souhait:"Indépendant", sap:"Oui", nsap:"SAP000000002 (fictif)", etape:"Reçue"}),
+    cand({id:"c6", recu:il(960), prenom:"Didier", nom:"Turpin", tel:"0693 44 55 66", email:"didier.turpin@exemple.fr", commune:"Saint-Benoît", metiers:["Jardinage"], dispos:["Week-end"], zones:["Est"], souhait:"Salarié", sap:"Non", etape:"Non retenue", dernierContact:il(900), journal:[note(il(900),"Manon","Non retenu : disponible uniquement le dimanche.")]})
+  ];
+  var i = [
+    {id:"i1", nom:"Valérie Robert", type:"Salarié", metiers:["Ménage","Repassage"], secteur:"Sud", heures:24, depuis:il(400), docs:[]},
+    {id:"i2", nom:"Fabienne Mussard", type:"Salarié", metiers:["Garde d’enfants (plus de 3 ans)"], secteur:"Ouest", heures:20, depuis:il(500), docs:[]},
+    {id:"i3", nom:"Olivier Clain", type:"Sous-traitant", metiers:["Jardinage","Petit bricolage"], secteur:"Sud", nsap:"SAP000000003 (fictif)", depuis:il(600), docs:[{nom:"Attestation de vigilance Urssaf", exp:dans(12)},{nom:"Attestation d’assurance RC pro", exp:dans(210)},{nom:"Récépissé de déclaration SAP", exp:null}]},
+    {id:"i4", nom:"Mélanie Pothin", type:"Sous-traitant", metiers:["Soutien scolaire"], secteur:"Est", nsap:"SAP000000004 (fictif)", depuis:il(700), docs:[{nom:"Attestation de vigilance Urssaf", exp:dans(-5)},{nom:"Attestation d’assurance RC pro", exp:dans(90)},{nom:"Récépissé de déclaration SAP", exp:null}]}
+  ];
+  var k = [
+    {id:"k1", nom:"Nathalie Fontaine", tel:"0692 55 44 33", commune:"Saint-André", services:[SERVICES[2]], intervenantId:"i4", logicielSap:true, depuis:il(230), demandeId:"d6"},
+    {id:"k2", nom:"Christophe Lauret", tel:"0692 13 57 91", commune:"Saint-Pierre", services:[SERVICES[0]], intervenantId:"i1", logicielSap:false, depuis:il(150)}
+  ];
+  var mails = ["c.hoarau","famille.payet","g.riviere.974","l.fontaine","m.grondin","s.techer","a.dijoux","j.ethève","n.boyer","p.lebon","r.maillot","v.nativel","e.clain","b.mussard"];
+  var ins = mails.map(function(m, x){ return {email: norm(m).replace(/ /g,".") + "@exemple.fr", t: il(24 * (2 + x * 3)), actif: x !== 6, desinscritLe: x === 6 ? il(30) : null}; });
+  return {v:1, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
+}
+
+/* ---------- État ---------- */
+var etat, utilisatrice = "Manon", ouvert = null, filtreSecteur = "Tous", recherche = "", ongletInterv = "Salarié";
+function charger(){
+  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 1) return e; } } catch(x){}
+  return graine();
+}
+function sauver(){ try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch(x){} }
+try { utilisatrice = localStorage.getItem(CLE + "-qui") || "Manon"; } catch(x){}
+etat = charger();
+
+/* ---------- Outils ---------- */
+function h(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function $(sel, r){ return (r || document).querySelector(sel); }
+function id(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function trouve(liste, i){ return etat[liste].filter(function(x){ return x.id === i; })[0]; }
+var minuteur;
+function toast(txt){ var t = $("#toast"); t.textContent = txt; t.hidden = false; clearTimeout(minuteur); minuteur = setTimeout(function(){ t.hidden = true; }, 2600); }
+function ajouterNote(o, txt){ o.journal = o.journal || []; o.journal.push({t:Date.now(), par:utilisatrice, txt:txt}); }
+function court(service){ return String(service).split(" : ")[1] || service; }
+function pole(service){ return String(service).split(" : ")[0]; }
+function enRetard(d){ return d.statut === "Nouvelle" && Date.now() > echeance(d.recu); }
+function copieHtml(txt){ return '<span class="copie"><span>' + h(txt) + '</span><button type="button" data-copier="' + h(txt) + '">Copier</button></span>'; }
+
+function etatDoc(doc){
+  if (!doc.exp) return {cls:"ok", txt:"Valide"};
+  var j = Math.ceil((doc.exp - Date.now()) / J);
+  if (j < 0) return {cls:"critique", txt:"Expirée depuis " + (-j) + " j"};
+  if (j <= 30) return {cls:"attention", txt:"Expire dans " + j + " j"};
+  return {cls:"ok", txt:"Valide jusqu’au " + jour(doc.exp)};
+}
+function alertesInterv(i){ return (i.docs || []).map(etatDoc).filter(function(e){ return e.cls !== "ok"; }); }
+
+/* Orientation salarié / sous-traitant */
+function orientation(c){
+  var risque = c.metiers.some(function(m){ return METIERS_SALARIAT.indexOf(m) >= 0; });
+  var bloquants = [], alertes = [];
+  if (c.sap !== "Oui") bloquants.push("Pas de déclaration SAP validée (« " + c.sap + " ») : la sous-traitance n’est pas possible. Proposez un poste salarié.");
+  if (risque) alertes.push("Ménage, repassage et garde d’enfants se font chez vos clients, avec leurs produits et vos consignes : fort risque de requalification en salariat.");
+  var reco = risque || c.sap !== "Oui" ? "Salarié" : "Les deux sont possibles";
+  return {reco:reco, bloquants:bloquants, alertes:alertes, gardeEnfants: c.metiers.indexOf("Garde d’enfants (plus de 3 ans)") >= 0};
+}
+function verifsOk(c){
+  var o = orientation(c);
+  return c.verifs.appel && c.verifs.entretien && c.verifs.references && (!o.gardeEnfants || c.verifs.casier);
+}
+function aValiderPar(c, qui){ return c.etape === "Validation direction" && !c.validations[qui]; }
+
+/* ---------- Navigation ---------- */
+var VUES = [
+  {id:"tableau", nom:"Tableau de bord"},
+  {id:"demandes", nom:"Demandes"},
+  {id:"candidats", nom:"Candidatures"},
+  {id:"intervenants", nom:"Intervenants"},
+  {id:"clients", nom:"Clients"},
+  {id:"attente", nom:"Liste d’attente"}
+];
+function vueCourante(){ var v = location.hash.slice(1); return VUES.some(function(x){ return x.id === v; }) ? v : "tableau"; }
+function rendreNav(){
+  var v = vueCourante();
+  var nouv = etat.demandes.filter(function(d){ return d.statut === "Nouvelle"; }).length;
+  var retard = etat.demandes.filter(enRetard).length;
+  var aVal = etat.candidats.filter(function(c){ return aValiderPar(c, utilisatrice); }).length;
+  var docs = etat.intervenants.reduce(function(n, i){ return n + alertesInterv(i).length; }, 0);
+  var comptes = {demandes:[nouv, retard > 0], candidats:[aVal, aVal > 0], intervenants:[docs, docs > 0]};
+  $("#nav").innerHTML = VUES.map(function(x){
+    var c = comptes[x.id];
+    return '<a href="#' + x.id + '"' + (x.id === v ? ' aria-current="page"' : '') + '><span>' + h(x.nom) + '</span>' + (c && c[0] ? '<span class="compte' + (c[1] ? ' alerte' : '') + '">' + c[0] + '</span>' : '') + '</a>';
+  }).join("");
+}
+
+/* ---------- Vues ---------- */
+function vueTableau(){
+  var nouv = etat.demandes.filter(function(d){ return d.statut === "Nouvelle"; });
+  var urg = nouv.filter(function(d){ return d.urgent; });
+  var retard = etat.demandes.filter(enRetard);
+  var aVal = etat.candidats.filter(function(c){ return aValiderPar(c, utilisatrice); });
+  var inscrits = etat.inscrits.filter(function(x){ return x.actif; });
+  var taches = [];
+  retard.forEach(function(d){ taches.push({n:"critique", txt:"Rappeler " + d.nom + " (" + court(d.service) + ", " + d.commune + ")", sous:"Délai de 24 h ouvrées dépassé depuis " + relatif(echeance(d.recu)).replace("il y a ",""), ouvrir:"demandes:" + d.id}); });
+  urg.filter(function(d){ return !enRetard(d); }).forEach(function(d){ taches.push({n:"attention", txt:"Demande urgente : " + d.nom, sous:court(d.service) + " · " + d.commune, ouvrir:"demandes:" + d.id}); });
+  aVal.forEach(function(c){ taches.push({n:"attention", txt:"Valider le recrutement de " + c.prenom + " " + c.nom, sous:"Votre accord est requis (article 17 des statuts)", ouvrir:"candidats:" + c.id}); });
+  etat.intervenants.forEach(function(i){ (i.docs||[]).forEach(function(doc){ var e = etatDoc(doc); if (e.cls !== "ok") taches.push({n:e.cls, txt:doc.nom + " de " + i.nom, sous:e.txt + ". Sans attestation à jour, vous êtes solidairement responsable en cas de travail dissimulé.", ouvrir:"intervenants:" + i.id}); }); });
+  etat.clients.filter(function(k){ return !k.logicielSap; }).forEach(function(k){ taches.push({n:"", txt:"Créer " + k.nom + " dans le logiciel de facturation SAP", sous:"Client depuis le " + jour(k.depuis), ouvrir:"clients:" + k.id}); });
+  nouv.filter(function(d){ return !d.urgent && !enRetard(d); }).forEach(function(d){ taches.push({n:"", txt:"Rappeler " + d.nom, sous:"Avant " + dateHeure(echeance(d.recu)), ouvrir:"demandes:" + d.id}); });
+  var actives = etat.demandes.filter(function(d){ return d.statut !== "Perdue"; });
+  var parSecteur = ["Sud","Nord","Ouest","Est"].map(function(s){ return [s, actives.filter(function(d){ return secteurDe(d.commune) === s; }).length]; });
+  var max = Math.max.apply(null, parSecteur.map(function(x){ return x[1]; }).concat([1]));
+  return '' +
+  '<div class="entete-vue"><div><h1>Bonjour ' + h(utilisatrice) + '</h1><p>' + h(fmt(Date.now(),{weekday:"long",day:"numeric",month:"long"})) + ' · Saint-Pierre</p></div>' +
+  '<button class="btn btn-plein" data-action="nouvelle-demande">Simuler une demande du site</button></div>' +
+  '<div class="chiffres">' +
+    '<a class="chiffre" href="#demandes" style="text-decoration:none;color:inherit"><span class="val">' + nouv.length + '</span><span class="lib">Demandes à rappeler</span><span class="sous">dont ' + urg.length + ' urgente' + (urg.length > 1 ? 's' : '') + '</span></a>' +
+    '<a class="chiffre' + (retard.length ? ' critique' : '') + '" href="#demandes" style="text-decoration:none;color:inherit"><span class="val">' + retard.length + '</span><span class="lib">Hors délai</span><span class="sous">Promesse du site : réponse sous 24 h ouvrées</span></a>' +
+    '<a class="chiffre" href="#candidats" style="text-decoration:none;color:inherit"><span class="val">' + aVal.length + '</span><span class="lib">Recrutements à valider</span><span class="sous">par vous, ' + h(utilisatrice) + '</span></a>' +
+    '<a class="chiffre" href="#attente" style="text-decoration:none;color:inherit"><span class="val">' + inscrits.length + '</span><span class="lib">Inscrits à l’ouverture</span><span class="sous">à prévenir le 1er mars</span></a>' +
+  '</div>' +
+  '<div class="deux-col">' +
+    '<section class="panneau"><h2>À faire</h2>' + (taches.length ? '<ul class="taches">' + taches.map(function(t){ return '<li><span class="barre ' + t.n + '"></span><span class="txt"><button class="btn-lien" data-ouvrir="' + t.ouvrir + '">' + h(t.txt) + '</button><small>' + h(t.sous) + '</small></span></li>'; }).join("") + '</ul>' : '<p class="vide">Rien en attente. Tout est à jour.</p>') + '</section>' +
+    '<section class="panneau"><h2>Demandes en cours par secteur</h2><div class="secteurs">' + parSecteur.map(function(x){ return '<div class="secteur-ligne"><span>' + x[0] + '</span><span class="piste"><i style="width:' + Math.round(x[1] / max * 100) + '%"></i></span><b>' + x[1] + '</b></div>'; }).join("") + '</div>' +
+    '<p class="vide" style="margin-top:12px">Le secteur est déduit de la commune saisie dans le formulaire. Il servira à regrouper les tournées des intervenants.</p></section>' +
+  '</div>';
+}
+
+function filtreTexte(o, champs){
+  if (!recherche) return true;
+  var q = norm(recherche);
+  return champs.some(function(c){ return norm(o[c]).indexOf(q) >= 0; });
+}
+function barreFiltres(){
+  return '<div class="outils"><input class="recherche" id="recherche" type="search" placeholder="Rechercher un nom, une commune…" value="' + h(recherche) + '" aria-label="Rechercher">' +
+    ["Tous","Sud","Nord","Ouest","Est"].map(function(s){ return '<button class="filtre" data-secteur="' + s + '" aria-pressed="' + (filtreSecteur === s) + '">' + s + '</button>'; }).join("") + '</div>';
+}
+function vueDemandes(){
+  var liste = etat.demandes.filter(function(d){ return (filtreSecteur === "Tous" || secteurDe(d.commune) === filtreSecteur) && filtreTexte(d, ["nom","commune","service","tel"]); });
+  return '<div class="entete-vue"><div><h1>Demandes</h1><p>Chaque formulaire du site arrive ici. Les appels et les e-mails s’ajoutent à la main.</p></div>' +
+    '<button class="btn btn-plein" data-action="nouvelle-demande">Nouvelle demande</button></div>' + barreFiltres() +
+    '<div class="colonnes-boite"><div class="colonnes">' + STATUTS_DEMANDE.map(function(s){
+      var col = liste.filter(function(d){ return d.statut === s; }).sort(function(a,b){ return (b.urgent - a.urgent) || (a.recu - b.recu); });
+      return '<section class="colonne"><h3><span>' + s + '</span><span>' + col.length + '</span></h3>' + (col.length ? col.map(carteDemande).join("") : '<p class="vide">Aucune demande</p>') + '</section>';
+    }).join("") + '</div></div>';
+}
+function carteDemande(d){
+  var p = [];
+  if (d.urgent && d.statut === "Nouvelle") p.push('<span class="puce attention">Urgent</span>');
+  if (enRetard(d)) p.push('<span class="puce critique">Hors délai</span>');
+  else if (d.statut === "Nouvelle") p.push('<span class="puce">Avant ' + h(fmt(echeance(d.recu),{weekday:"short",hour:"2-digit",minute:"2-digit"})) + '</span>');
+  if (d.famille) p.push('<span class="puce or">Famille en uniforme</span>');
+  return '<button class="carte" data-ouvrir="demandes:' + d.id + '"><b>' + h(d.nom) + '</b><span class="meta">' + h(court(d.service)) + '</span><span class="meta">' + h(d.commune) + ' · ' + secteurDe(d.commune) + ' · ' + relatif(d.recu) + '</span>' + (p.length ? '<span class="puces">' + p.join("") + '</span>' : '') + '</button>';
+}
+
+function vueCandidats(){
+  var liste = etat.candidats.filter(function(c){ return (filtreSecteur === "Tous" || secteurDe(c.commune) === filtreSecteur) && filtreTexte(c, ["nom","prenom","commune"]); });
+  return '<div class="entete-vue"><div><h1>Candidatures</h1><p>Du formulaire « Nous rejoindre » jusqu’au recrutement. Chaque embauche ou sous-traitance demande l’accord écrit de Manon et de Charlotte (article 17 des statuts).</p></div></div>' + barreFiltres() +
+    '<div class="colonnes-boite"><div class="colonnes">' + ETAPES_CAND.map(function(s){
+      var col = liste.filter(function(c){ return c.etape === s; });
+      return '<section class="colonne"><h3><span>' + s + '</span><span>' + col.length + '</span></h3>' + (col.length ? col.map(carteCandidat).join("") : '<p class="vide">Personne</p>') + '</section>';
+    }).join("") + '</div></div>';
+}
+function carteCandidat(c){
+  var o = orientation(c), p = [];
+  p.push('<span class="puce">Souhaite : ' + h(c.souhait) + '</span>');
+  if (c.souhait !== "Salariée" && c.souhait !== "Salarié" && (o.bloquants.length || o.alertes.length)) p.push('<span class="puce attention">Statut à revoir</span>');
+  if (aValiderPar(c, utilisatrice)) p.push('<span class="puce critique">Votre validation</span>');
+  return '<button class="carte" data-ouvrir="candidats:' + c.id + '"><b>' + h(c.prenom + " " + c.nom) + '</b><span class="meta">' + h(c.metiers.join(", ")) + '</span><span class="meta">' + h(c.commune) + ' · ' + relatif(c.recu) + '</span><span class="puces">' + p.join("") + '</span></button>';
+}
+
+function vueIntervenants(){
+  var liste = etat.intervenants.filter(function(i){ return i.type === ongletInterv; });
+  return '<div class="entete-vue"><div><h1>Intervenants</h1><p>Deux circuits séparés. Un sous-traitant n’est ni planifié ni pointé comme un salarié : il accepte ou refuse les missions proposées et vous facture.</p></div></div>' +
+    '<div class="onglets">' + ["Salarié","Sous-traitant"].map(function(t){ var n = etat.intervenants.filter(function(i){ return i.type === t; }).length; return '<button class="filtre" data-onglet="' + t + '" aria-pressed="' + (ongletInterv === t) + '">' + (t === "Salarié" ? "Salariés" : "Sous-traitants") + ' (' + n + ')</button>'; }).join("") + '</div>' +
+    (liste.length ? '<div class="cartes-liste">' + liste.map(function(i){
+      var al = alertesInterv(i);
+      var puces = i.type === "Salarié" ? '<span class="puce">' + i.heures + ' h par semaine</span>' : (al.length ? al.map(function(a){ return '<span class="puce ' + a.cls + '">Document : ' + h(a.txt.toLowerCase()) + '</span>'; }).join("") : '<span class="puce ok">Documents à jour</span>');
+      return '<button class="carte" data-ouvrir="intervenants:' + i.id + '"><b>' + h(i.nom) + '</b><span class="meta">' + h(i.metiers.join(", ")) + '</span><span class="meta">Secteur ' + h(i.secteur) + ' · depuis le ' + jour(i.depuis) + '</span><span class="puces">' + puces + '</span></button>';
+    }).join("") + '</div>' : '<p class="vide">Aucun intervenant dans cette catégorie.</p>');
+}
+
+function vueClients(){
+  var liste = etat.clients.filter(function(k){ return (filtreSecteur === "Tous" || secteurDe(k.commune) === filtreSecteur) && filtreTexte(k, ["nom","commune"]); });
+  return '<div class="entete-vue"><div><h1>Clients</h1><p>Créés à partir des demandes signées. La facturation et l’attestation fiscale se font dans le logiciel SAP choisi : la colonne de droite indique si le client y a été créé.</p></div></div>' + barreFiltres() +
+    '<div class="table-boite"><table><thead><tr><th>Client</th><th>Commune</th><th>Services</th><th>Intervenant</th><th>Logiciel SAP</th></tr></thead><tbody>' +
+    (liste.length ? liste.map(function(k){
+      var i = trouve("intervenants", k.intervenantId);
+      return '<tr class="ligne-cliquable" data-ouvrir="clients:' + k.id + '"><td><b>' + h(k.nom) + '</b><br><small style="color:var(--doux)">depuis le ' + jour(k.depuis) + '</small></td><td>' + h(k.commune) + '<br><small style="color:var(--doux)">' + secteurDe(k.commune) + '</small></td><td>' + h(k.services.map(court).join(", ")) + '</td><td>' + (i ? h(i.nom) : '<span class="puce attention">À affecter</span>') + '</td><td>' + (k.logicielSap ? '<span class="puce ok">Créé</span>' : '<span class="puce attention">À créer</span>') + '</td></tr>';
+    }).join("") : '<tr><td colspan="5" class="vide">Aucun client.</td></tr>') + '</tbody></table></div>';
+}
+
+function vueAttente(){
+  var actifs = etat.inscrits.filter(function(x){ return x.actif; });
+  var liste = etat.inscrits.slice().sort(function(a,b){ return b.t - a.t; }).filter(function(x){ return filtreTexte(x, ["email"]); });
+  return '<div class="entete-vue"><div><h1>Liste d’attente</h1><p>Les personnes inscrites depuis la fenêtre « Ouverture prochaine » du site, avec leur preuve de consentement.</p></div>' +
+    '<button class="btn btn-plein" data-action="copier-inscrits">Copier les ' + actifs.length + ' adresses actives</button></div>' +
+    '<details class="preuve"><summary>Texte accepté par chaque inscrit</summary><p class="encadre" style="margin-top:8px">J’accepte de recevoir par e-mail l’annonce de l’ouverture et les offres de Base Arrière. Désinscription possible à tout moment.</p></details>' +
+    '<div class="outils"><input class="recherche" id="recherche" type="search" placeholder="Rechercher une adresse…" value="' + h(recherche) + '" aria-label="Rechercher"></div>' +
+    '<div class="table-boite"><table><thead><tr><th>Adresse e-mail</th><th>Inscription</th><th>Consentement</th><th>État</th><th></th></tr></thead><tbody>' +
+    liste.map(function(x){
+      var idx = etat.inscrits.indexOf(x);
+      return '<tr><td>' + h(x.email) + '</td><td class="num">' + jour(x.t) + '</td><td><span class="puce ok">Case cochée</span></td><td>' + (x.actif ? '<span class="puce ok">Inscrit</span>' : '<span class="puce">Désinscrit le ' + jour(x.desinscritLe) + '</span>') + '</td><td>' + (x.actif ? '<button class="btn-lien" data-desinscrire="' + idx + '">Désinscrire</button>' : '') + '</td></tr>';
+    }).join("") + '</tbody></table></div>' +
+    '<p class="note-pied">Le jour de l’ouverture, ces adresses seront envoyées vers un outil d’e-mailing avec lien de désinscription automatique. Les désinscrits ne sont jamais réexportés.</p>';
+}
+
+/* ---------- Fiches (tiroir) ---------- */
+function journalHtml(o){
+  var j = (o.journal || []).slice().reverse();
+  return '<section class="bloc"><h3>Journal</h3>' + (j.length ? '<ul class="journal">' + j.map(function(n){ return '<li>' + h(n.txt) + '<small>' + h(n.par) + ' · ' + dateHeure(n.t) + '</small></li>'; }).join("") + '</ul>' : '<p class="vide">Aucune note pour l’instant.</p>') +
+    '<form class="ajout-note" data-note><input id="note-texte" placeholder="Ajouter une note (appel, rendez-vous…)" aria-label="Nouvelle note" autocomplete="off"><button class="btn" type="submit">Ajouter</button></form></section>';
+}
+function tiroir(titre, sousTitre, corps){
+  return '<div class="voile" data-fermer></div><aside class="tiroir" role="dialog" aria-modal="true" aria-label="' + h(titre) + '"><div class="tiroir-tete"><div><h2>' + h(titre) + '</h2><p>' + sousTitre + '</p></div><button class="fermer" data-fermer aria-label="Fermer">×</button></div><div class="tiroir-corps">' + corps + '</div></aside>';
+}
+function ficheDemande(d){
+  var actions = '';
+  if (d.statut === "Signée" && !d.clientId) actions = '<div class="actions"><button class="btn btn-plein" data-action="creer-client">Créer la fiche client</button></div>';
+  if (d.clientId) actions = '<div class="actions"><button class="btn" data-ouvrir="clients:' + d.clientId + '">Voir la fiche client</button></div>';
+  var delai = d.statut === "Nouvelle" ? (enRetard(d) ? '<div class="encadre critique"><p><strong>Délai dépassé.</strong> Le site promet une réponse sous 24 heures ouvrées. Échéance : ' + dateHeure(echeance(d.recu)) + '.</p></div>' : '<div class="encadre attention"><p>À rappeler avant le ' + dateHeure(echeance(d.recu)) + ' (24 heures ouvrées).</p></div>') : '';
+  return tiroir(d.nom, h(court(d.service)) + ' · ' + h(d.commune) + ' · reçue ' + relatif(d.recu) + ' (' + h(d.source) + ')',
+    delai +
+    '<section class="bloc"><h3>Étape</h3><div class="etapes">' + STATUTS_DEMANDE.map(function(s){ return '<button data-statut="' + s + '" aria-pressed="' + (d.statut === s) + '">' + s + '</button>'; }).join("") + '</div></section>' +
+    '<section class="bloc"><h3>Demande</h3><dl class="fiche">' +
+      '<dt>Téléphone</dt><dd>' + copieHtml(d.tel) + '</dd>' +
+      '<dt>E-mail</dt><dd>' + (d.email ? copieHtml(d.email) : '<span class="vide">Non renseigné</span>') + '</dd>' +
+      '<dt>Commune</dt><dd>' + h(d.commune) + ' <span class="puce">' + secteurDe(d.commune) + '</span></dd>' +
+      '<dt>Service</dt><dd>' + h(d.service) + '</dd>' +
+      (d.demarches && d.demarches.length ? '<dt>Démarches</dt><dd>' + h(d.demarches.join(", ")) + '</dd>' : '') +
+      (d.date || d.heure ? '<dt>Créneau souhaité</dt><dd>' + h([d.date ? jour(new Date(d.date + "T12:00:00+04:00").getTime()) : "", d.heure].filter(Boolean).join(" à ")) + '</dd>' : '') +
+      '<dt>Urgent</dt><dd>' + (d.urgent ? '<span class="puce attention">Oui, sous 24 à 48 h</span>' : 'Non') + '</dd>' +
+      '<dt>Message</dt><dd>' + (d.message ? h(d.message) : '<span class="vide">Aucun</span>') + '</dd>' +
+    '</dl></section>' +
+    (d.famille ? '<div class="encadre"><p><strong>Famille en uniforme.</strong> Pensez à la compensation de l’absence de l’action sociale des armées : la famille la demande à la fin de l’absence, avec vos factures.</p></div>' : '') +
+    actions + journalHtml(d));
+}
+function ficheCandidat(c){
+  var o = orientation(c);
+  var deux = DIRIGEANTES.every(function(q){ return c.validations[q]; });
+  var finie = c.etape === "Recrutée" || c.etape === "Non retenue";
+  var contratBloque = c.contrat === "Sous-traitant" && o.bloquants.length;
+  var peutRecruter = deux && verifsOk(c) && c.contrat && !contratBloque && !finie;
+  var etapes = ETAPES_CAND.filter(function(s){ return s !== "Recrutée" && s !== "Non retenue"; });
+  var orient = '<section class="bloc"><h3>Orientation</h3>' +
+    '<div class="encadre ' + (o.reco === "Salarié" ? "" : "ok") + '"><p><strong>Recommandation : ' + h(o.reco === "Salarié" ? "poste salarié" : "salarié ou sous-traitant") + '.</strong> Souhait du candidat : ' + h(c.souhait) + '. Déclaration SAP : ' + h(c.sap) + (c.nsap ? ' (' + h(c.nsap) + ')' : '') + '.</p></div>' +
+    o.bloquants.map(function(b){ return '<div class="encadre critique" style="margin-top:8px"><p>' + h(b) + '</p></div>'; }).join("") +
+    o.alertes.map(function(a){ return '<div class="encadre attention" style="margin-top:8px"><p>' + h(a) + '</p></div>'; }).join("") + '</section>';
+  var verifs = '<section class="bloc"><h3>Vérifications</h3><div class="coches">' +
+    [["appel","Premier appel fait"],["entretien","Entretien réalisé"],["references","Références vérifiées"]].map(function(v){ return '<label><input type="checkbox" data-verif="' + v[0] + '"' + (c.verifs[v[0]] ? ' checked' : '') + (finie ? ' disabled' : '') + '><span>' + v[1] + '</span></label>'; }).join("") +
+    (o.gardeEnfants ? '<label><input type="checkbox" data-verif="casier"' + (c.verifs.casier ? ' checked' : '') + (finie ? ' disabled' : '') + '><span>Extrait de casier judiciaire présenté (consulté, aucune copie conservée)</span></label>' : '') + '</div></section>';
+  var contrat = '<section class="bloc"><h3>Type de contrat</h3><div class="choix-contrat">' +
+    ["Salarié","Sous-traitant"].map(function(t){ return '<label><input type="radio" name="contrat" data-contrat="' + t + '"' + (c.contrat === t ? ' checked' : '') + (finie ? ' disabled' : '') + '><span><strong>' + t + '</strong><br><small style="color:var(--doux)">' + (t === "Salarié" ? "Contrat de travail, planning et paie gérés par Base Arrière" : "Contrat de sous-traitance, il vous facture ses heures") + '</small></span></label>'; }).join("") + '</div>' +
+    (contratBloque ? '<p class="erreur" style="margin-top:6px">Sous-traitance impossible sans déclaration SAP validée.</p>' : '') + '</section>';
+  var valid = '<section class="bloc"><h3>Accord de la direction</h3><div class="validations">' + DIRIGEANTES.map(function(q){
+    var v = c.validations[q];
+    var bouton = !v && q === utilisatrice && !finie ? '<button class="btn btn-plein" data-action="valider"' + (c.contrat && verifsOk(c) && !contratBloque ? '' : ' disabled') + '>Donner mon accord</button>' : '';
+    return '<div class="validation"><span><strong>' + q + '</strong><br><small style="color:var(--doux)">' + (v ? "Accord donné le " + dateHeure(v) : (q === utilisatrice ? "En attente de votre accord" : "En attente. Changez d’utilisatrice en bas du menu pour tester.")) + '</small></span>' + (v ? '<span class="puce ok">Accord</span>' : bouton) + '</div>';
+  }).join("") + '</div>' +
+  (!finie && !(c.contrat && verifsOk(c)) ? '<p class="vide">L’accord se donne une fois les vérifications faites et le type de contrat choisi.</p>' : '') + '</section>';
+  var fin = finie ? '<div class="encadre ' + (c.etape === "Recrutée" ? "ok" : "") + '"><p>' + (c.etape === "Recrutée" ? '<strong>Recruté(e) comme ' + h(c.contrat.toLowerCase()) + '.</strong> La fiche intervenant a été créée.' : '<strong>Non retenu(e).</strong> Suppression automatique de la candidature et du CV prévue le ' + jour((c.dernierContact || c.recu) + 730 * J) + ' (2 ans après le dernier contact, comme le prévoit votre politique de confidentialité).') + '</p></div>' :
+    '<div class="actions"><button class="btn btn-terre" data-action="recruter"' + (peutRecruter ? '' : ' disabled') + '>Recruter</button><button class="btn" data-action="refuser">Ne pas retenir</button></div>';
+  return tiroir(c.prenom + " " + c.nom, h(c.metiers.join(", ")) + ' · ' + h(c.commune) + ' · reçue ' + relatif(c.recu),
+    (finie ? '' : '<section class="bloc"><h3>Étape</h3><div class="etapes">' + etapes.map(function(s){ return '<button data-etape="' + s + '" aria-pressed="' + (c.etape === s) + '">' + s + '</button>'; }).join("") + '</div></section>') +
+    fin + orient + verifs + contrat + valid +
+    '<section class="bloc"><h3>Candidature</h3><dl class="fiche"><dt>Téléphone</dt><dd>' + copieHtml(c.tel) + '</dd><dt>E-mail</dt><dd>' + copieHtml(c.email) + '</dd><dt>Disponibilités</dt><dd>' + h(c.dispos.join(", ") || "Non précisées") + '</dd><dt>Zones</dt><dd>' + h(c.zones.join(", ") || "Non précisées") + '</dd><dt>CV</dt><dd>cv-' + h(norm(c.nom).replace(/ /g,"-")) + '.pdf <span class="puce">fictif</span></dd></dl></section>' +
+    journalHtml(c));
+}
+function ficheIntervenant(i){
+  var clients = etat.clients.filter(function(k){ return k.intervenantId === i.id; });
+  var docs = i.type === "Sous-traitant" ? '<section class="bloc"><h3>Documents obligatoires</h3><div class="table-boite"><table><tbody>' + i.docs.map(function(doc, x){
+    var e = etatDoc(doc);
+    return '<tr><td>' + h(doc.nom) + '<br><span class="puce ' + e.cls + '">' + h(e.txt) + '</span></td><td style="width:150px">' + (doc.exp ? '<label class="champ"><span style="font-size:.78rem;color:var(--doux)">Fin de validité</span><input type="date" data-doc="' + x + '" value="' + new Date(doc.exp + 4*H).toISOString().slice(0,10) + '"></label>' : '') + '</td></tr>';
+  }).join("") + '</tbody></table></div><p class="vide">L’attestation de vigilance Urssaf se redemande tous les 6 mois pour tout sous-traitant facturant plus de 5 000 € HT sur l’année.</p></section>' :
+    '<section class="bloc"><h3>Contrat</h3><dl class="fiche"><dt>Durée hebdo</dt><dd>' + i.heures + ' heures</dd><dt>Paie</dt><dd>Export mensuel vers le logiciel SAP ou l’expert-comptable</dd></dl></section>';
+  return tiroir(i.nom, (i.type === "Salarié" ? "Salarié(e)" : "Sous-traitant(e)") + ' · secteur ' + h(i.secteur),
+    (i.type === "Sous-traitant" ? '<div class="encadre"><p>Missions proposées, jamais imposées. Pas de planning, pas de pointage : le sous-traitant organise son travail, utilise son matériel et vous facture.</p></div>' : '') +
+    '<section class="bloc"><h3>Fiche</h3><dl class="fiche"><dt>Métiers</dt><dd>' + h(i.metiers.join(", ")) + '</dd>' + (i.nsap ? '<dt>N° SAP</dt><dd>' + h(i.nsap) + '</dd>' : '') + '<dt>Depuis le</dt><dd>' + jour(i.depuis) + '</dd><dt>Clients suivis</dt><dd>' + (clients.length ? h(clients.map(function(k){ return k.nom; }).join(", ")) : "Aucun pour l’instant") + '</dd></dl></section>' +
+    docs);
+}
+function ficheClient(k){
+  var opts = etat.intervenants.map(function(i){ return '<option value="' + i.id + '"' + (k.intervenantId === i.id ? ' selected' : '') + '>' + h(i.nom) + ' (' + i.type.toLowerCase() + ', ' + h(i.secteur) + ')</option>'; }).join("");
+  var d = k.demandeId ? trouve("demandes", k.demandeId) : null;
+  return tiroir(k.nom, h(k.commune) + ' · ' + secteurDe(k.commune) + ' · client depuis le ' + jour(k.depuis),
+    '<section class="bloc"><h3>Coordonnées</h3><dl class="fiche"><dt>Téléphone</dt><dd>' + copieHtml(k.tel) + '</dd><dt>Services</dt><dd>' + h(k.services.join(", ")) + '</dd></dl></section>' +
+    '<section class="bloc"><h3>Intervenant</h3><div class="champ"><label for="choix-interv">Intervenant habituel</label><select id="choix-interv" data-interv><option value="">À affecter</option>' + opts + '</select></div></section>' +
+    '<section class="bloc"><h3>Facturation</h3><div class="coches"><label><input type="checkbox" data-logiciel' + (k.logicielSap ? ' checked' : '') + '><span>Client créé dans le logiciel de facturation SAP</span></label></div><p class="vide">Factures, attestation fiscale et, plus tard, avance immédiate : gérées dans le logiciel SAP du marché.</p></section>' +
+    (d ? '<div class="actions"><button class="btn" data-ouvrir="demandes:' + d.id + '">Voir la demande d’origine</button></div>' : ''));
+}
+function formulaireDemande(){
+  return tiroir("Nouvelle demande", "Les mêmes champs que le formulaire de devis du site",
+    '<form id="form-demande" class="formulaire" novalidate>' +
+    '<div class="champ"><label for="f-nom">Prénom et nom</label><input id="f-nom" name="nom" value="Isabelle Hoareau" required><span class="erreur"></span></div>' +
+    '<div class="champ"><label for="f-tel">Téléphone</label><input id="f-tel" name="tel" type="tel" value="0692 24 68 10" required><span class="erreur"></span></div>' +
+    '<div class="champ"><label for="f-email">E-mail (facultatif)</label><input id="f-email" name="email" type="email" value="isabelle.hoareau@exemple.fr"></div>' +
+    '<div class="champ"><label for="f-commune">Commune</label><input id="f-commune" name="commune" list="communes" value="Saint-Joseph" required><span class="erreur"></span><datalist id="communes">' + Object.keys(SECTEURS).map(function(s){ return SECTEURS[s].map(function(c){ return '<option value="' + h(c) + '">'; }).join(""); }).join("") + '</datalist></div>' +
+    '<div class="champ"><label for="f-date">Date souhaitée (facultatif)</label><input id="f-date" name="date" type="date"></div>' +
+    '<div class="champ"><label for="f-heure">Heure souhaitée (facultatif)</label><input id="f-heure" name="heure" type="time" step="900"></div>' +
+    '<div class="champ large"><label for="f-service">Service souhaité</label><select id="f-service" name="service" required><option value="">Choisissez un service</option>' + SERVICES.map(function(s){ return '<option' + (s === SERVICES[3] ? ' selected' : '') + '>' + h(s) + '</option>'; }).join("") + '</select><span class="erreur"></span></div>' +
+    '<fieldset class="champ large" id="f-demarches"><legend>Sur quoi pouvons-nous vous aider ?</legend><div class="grille-coches">' + DEMARCHES.map(function(m, x){ return '<label><input type="checkbox" name="demarches" value="' + h(m) + '"' + (x === 2 ? ' checked' : '') + '><span>' + h(m) + '</span></label>'; }).join("") + '</div></fieldset>' +
+    '<div class="champ large"><label for="f-message">Votre besoin</label><textarea id="f-message" name="message">Renouvellement de permis et mutation de mon mari en mars, besoin d’aide pour les papiers.</textarea></div>' +
+    '<div class="champ"><label for="f-source">Arrivée par</label><select id="f-source" name="source"><option>Site</option><option>Téléphone</option><option>E-mail</option><option>WhatsApp</option><option>Bouche-à-oreille</option></select></div>' +
+    '<div class="coches" style="align-self:end"><label><input type="checkbox" name="urgent" value="oui"><span><strong>C’est urgent</strong> (sous 24 à 48 h)</span></label><label><input type="checkbox" name="famille" value="oui" checked><span>Famille en uniforme</span></label></div>' +
+    '<div class="large actions"><button class="btn btn-plein" type="submit">Enregistrer la demande</button><button class="btn" type="button" data-fermer>Annuler</button></div>' +
+    '</form>');
+}
+
+/* ---------- Rendu ---------- */
+function rendre(){
+  rendreNav();
+  var v = vueCourante();
+  var html = {tableau:vueTableau, demandes:vueDemandes, candidats:vueCandidats, intervenants:vueIntervenants, clients:vueClients, attente:vueAttente}[v]();
+  var foc = document.activeElement && document.activeElement.id === "recherche" ? document.activeElement.selectionStart : null;
+  $("#vue").innerHTML = html;
+  if (foc !== null && $("#recherche")) { var r = $("#recherche"); r.focus(); try { r.setSelectionRange(foc, foc); } catch(x){} }
+  rendreTiroir();
+}
+function rendreTiroir(){
+  var c = $("#calque");
+  if (!ouvert) { c.innerHTML = ""; return; }
+  var html = "";
+  if (ouvert.type === "nouvelle") html = formulaireDemande();
+  else {
+    var o = trouve(ouvert.type, ouvert.id);
+    if (!o) { ouvert = null; c.innerHTML = ""; return; }
+    html = {demandes:ficheDemande, candidats:ficheCandidat, intervenants:ficheIntervenant, clients:ficheClient}[ouvert.type](o);
+  }
+  var scroll = $(".tiroir-corps", c) ? $(".tiroir-corps", c).scrollTop : 0;
+  c.innerHTML = html;
+  if ($(".tiroir-corps", c)) $(".tiroir-corps", c).scrollTop = scroll;
+  if (ouvert.type === "nouvelle") majDemarches();
+}
+function majDemarches(){
+  var s = $("#f-service"), f = $("#f-demarches");
+  if (s && f) f.hidden = s.value.indexOf("Le Bureau") !== 0;
+}
+function maj(msg){ sauver(); rendre(); if (msg) toast(msg); }
+
+/* ---------- Événements ---------- */
+document.addEventListener("click", function(e){
+  var t = e.target.closest("button, a, tr[data-ouvrir]");
+  if (!t) { if (e.target.closest("[data-fermer]")) { ouvert = null; rendreTiroir(); } return; }
+  if (t.hasAttribute("data-fermer")) { ouvert = null; rendreTiroir(); return; }
+  if (t.dataset.copier !== undefined) {
+    var txt = t.dataset.copier;
+    try { navigator.clipboard.writeText(txt).then(function(){ toast("Copié : " + txt); }, function(){ toast(txt); }); } catch(x){ toast(txt); }
+    return;
+  }
+  if (t.dataset.ouvrir) {
+    var p = t.dataset.ouvrir.split(":");
+    ouvert = {type:p[0], id:p[1]}; rendreTiroir(); var tc = $(".tiroir-corps"); if (tc) tc.scrollTop = 0; return;
+  }
+  if (t.dataset.secteur) { filtreSecteur = t.dataset.secteur; rendre(); return; }
+  if (t.dataset.onglet) { ongletInterv = t.dataset.onglet; rendre(); return; }
+  if (t.dataset.desinscrire !== undefined) { var x = etat.inscrits[+t.dataset.desinscrire]; x.actif = false; x.desinscritLe = Date.now(); maj("Adresse désinscrite. Elle ne sera plus jamais exportée."); return; }
+  var o = ouvert && ouvert.type !== "nouvelle" ? trouve(ouvert.type, ouvert.id) : null;
+  if (t.dataset.statut && o) {
+    var avant = o.statut; if (avant === t.dataset.statut) return;
+    o.statut = t.dataset.statut; ajouterNote(o, "Étape : " + avant + " → " + o.statut + ".");
+    maj(o.statut === "Signée" ? "Demande signée. Vous pouvez créer la fiche client." : "Étape mise à jour : " + o.statut);
+    return;
+  }
+  if (t.dataset.etape && o) { var av = o.etape; if (av === t.dataset.etape) return; o.etape = t.dataset.etape; ajouterNote(o, "Étape : " + av + " → " + o.etape + "."); maj("Étape mise à jour : " + o.etape); return; }
+  var a = t.dataset.action;
+  if (!a) return;
+  if (a === "nouvelle-demande") { ouvert = {type:"nouvelle"}; rendreTiroir(); return; }
+  if (a === "copier-inscrits") {
+    var liste = etat.inscrits.filter(function(x){ return x.actif; }).map(function(x){ return x.email; }).join("\n");
+    try { navigator.clipboard.writeText(liste).then(function(){ toast("Adresses copiées, une par ligne."); }, function(){ toast("Copie refusée par le navigateur."); }); } catch(x){ toast("Copie refusée par le navigateur."); }
+    return;
+  }
+  if (a === "creer-client" && o) {
+    var k = {id:id("k"), nom:o.nom, tel:o.tel, commune:o.commune, services:[o.service], intervenantId:"", logicielSap:false, depuis:Date.now(), demandeId:o.id};
+    etat.clients.push(k); o.clientId = k.id; ajouterNote(o, "Fiche client créée.");
+    ouvert = {type:"clients", id:k.id}; maj("Fiche client créée. Il reste à affecter un intervenant.");
+    return;
+  }
+  if (a === "valider" && o) {
+    o.validations[utilisatrice] = Date.now(); ajouterNote(o, utilisatrice + " donne son accord (" + o.contrat.toLowerCase() + ").");
+    if (o.etape !== "Validation direction") o.etape = "Validation direction";
+    var manque = DIRIGEANTES.filter(function(q){ return !o.validations[q]; });
+    maj(manque.length ? "Accord enregistré. En attente de " + manque[0] + "." : "Les deux accords sont réunis. Vous pouvez recruter.");
+    return;
+  }
+  if (a === "recruter" && o) {
+    o.etape = "Recrutée"; o.dernierContact = Date.now(); ajouterNote(o, "Recruté(e) comme " + o.contrat.toLowerCase() + ".");
+    var sect = o.zones[0] || secteurDe(o.commune);
+    var docs = o.contrat === "Sous-traitant" ? [{nom:"Attestation de vigilance Urssaf", exp:Date.now() + 180 * J},{nom:"Attestation d’assurance RC pro", exp:Date.now() + 365 * J},{nom:"Récépissé de déclaration SAP", exp:null}] : [];
+    var nouvel = {id:id("i"), nom:o.prenom + " " + o.nom, type:o.contrat, metiers:o.metiers.slice(), secteur:sect, heures:o.contrat === "Salarié" ? 20 : null, nsap:o.nsap, depuis:Date.now(), docs:docs};
+    etat.intervenants.push(nouvel); ongletInterv = o.contrat;
+    maj("Fiche intervenant créée pour " + nouvel.nom + ".");
+    return;
+  }
+  if (a === "refuser" && o) {
+    if (t.dataset.confirme !== "oui") { t.dataset.confirme = "oui"; t.textContent = "Confirmer : ne pas retenir"; t.classList.add("btn-terre"); return; }
+    o.etape = "Non retenue"; o.dernierContact = Date.now(); ajouterNote(o, "Candidature non retenue."); maj("Candidature classée. Suppression prévue dans 2 ans.");
+    return;
+  }
+});
+document.addEventListener("change", function(e){
+  var t = e.target;
+  var o = ouvert && ouvert.type !== "nouvelle" ? trouve(ouvert.type, ouvert.id) : null;
+  if (t.id === "f-service") { majDemarches(); return; }
+  if (!o) return;
+  if (t.dataset.verif) { o.verifs[t.dataset.verif] = t.checked; ajouterNote(o, (t.checked ? "Vérification faite : " : "Vérification annulée : ") + t.parentNode.textContent.trim() + "."); if (t.checked && o.etape === "Reçue") o.etape = "Premier appel"; maj(); return; }
+  if (t.dataset.contrat) {
+    o.contrat = t.dataset.contrat;
+    var eu = DIRIGEANTES.some(function(q){ return o.validations[q]; });
+    DIRIGEANTES.forEach(function(q){ o.validations[q] = null; });
+    ajouterNote(o, "Type de contrat : " + o.contrat.toLowerCase() + "." + (eu ? " Les accords déjà donnés sont annulés." : ""));
+    maj(eu ? "Contrat modifié : les accords de la direction sont à redonner." : "Type de contrat : " + o.contrat);
+    return;
+  }
+  if (t.dataset.doc !== undefined && t.value) { o.docs[+t.dataset.doc].exp = new Date(t.value + "T12:00:00+04:00").getTime(); maj("Date mise à jour."); return; }
+  if (t.hasAttribute("data-interv")) { o.intervenantId = t.value; maj(t.value ? "Intervenant affecté." : "Intervenant retiré."); return; }
+  if (t.hasAttribute("data-logiciel")) { o.logicielSap = t.checked; maj(t.checked ? "Noté : client créé dans le logiciel SAP." : "Noté : client à créer dans le logiciel SAP."); return; }
+});
+document.addEventListener("input", function(e){
+  if (e.target.id === "recherche") { recherche = e.target.value; rendre(); }
+});
+document.addEventListener("submit", function(e){
+  e.preventDefault();
+  var f = e.target;
+  if (f.hasAttribute("data-note")) {
+    var champ = $("#note-texte"), txt = champ.value.trim();
+    var o = trouve(ouvert.type, ouvert.id);
+    if (!txt || !o) return;
+    ajouterNote(o, txt); maj("Note ajoutée."); var n = $("#note-texte"); if (n) n.focus();
+    return;
+  }
+  if (f.id === "form-demande") {
+    var fd = new FormData(f), ok = true;
+    ["nom","tel","commune","service"].forEach(function(n){
+      var el = f.elements[n], err = el.parentNode.querySelector(".erreur"), vide = !String(fd.get(n) || "").trim();
+      if (err) err.textContent = vide ? "Ce champ est obligatoire." : "";
+      if (vide) ok = false;
+    });
+    if (!ok) return;
+    var service = fd.get("service");
+    var d = {id:id("d"), recu:Date.now(), source:fd.get("source"), nom:fd.get("nom").trim(), tel:fd.get("tel").trim(), email:(fd.get("email") || "").trim(), commune:fd.get("commune").trim(), service:service,
+      demarches: service.indexOf("Le Bureau") === 0 ? fd.getAll("demarches") : [], date:fd.get("date") || "", heure:fd.get("heure") || "", urgent:fd.get("urgent") === "oui", famille:fd.get("famille") === "oui", message:(fd.get("message") || "").trim(), statut:"Nouvelle", journal:[]};
+    etat.demandes.push(d);
+    ouvert = {type:"demandes", id:d.id};
+    if (vueCourante() !== "demandes" && vueCourante() !== "tableau") location.hash = "demandes";
+    maj(secteurDe(d.commune) === "Hors zone" ? "Demande enregistrée. Commune hors zone : vérifiez l’orthographe." : "Demande enregistrée, secteur " + secteurDe(d.commune) + ". À rappeler avant le " + dateHeure(echeance(d.recu)) + ".");
+  }
+});
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ouvert) { ouvert = null; rendreTiroir(); } });
+$("#utilisatrice").value = utilisatrice;
+$("#utilisatrice").addEventListener("change", function(e){ utilisatrice = e.target.value; try { localStorage.setItem(CLE + "-qui", utilisatrice); } catch(x){} rendre(); toast("Vous êtes maintenant " + utilisatrice + "."); });
+$("#reinit").addEventListener("click", function(e){
+  var b = e.currentTarget;
+  if (b.dataset.confirme !== "oui") { b.dataset.confirme = "oui"; b.textContent = "Confirmer la réinitialisation"; b.classList.add("confirmer"); return; }
+  etat = graine(); ouvert = null; filtreSecteur = "Tous"; recherche = ""; b.dataset.confirme = ""; b.textContent = "Réinitialiser la démo"; b.classList.remove("confirmer");
+  maj("Démo réinitialisée avec les données fictives de départ.");
+});
+window.addEventListener("hashchange", function(){ ouvert = null; recherche = ""; rendre(); window.scrollTo(0,0); });
+rendre();
+})();
+</script>
