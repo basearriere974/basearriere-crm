@@ -165,6 +165,7 @@ td.num{font-variant-numeric:tabular-nums}
 .champ textarea{min-height:80px;resize:vertical}
 .champ input[type="checkbox"],.champ input[type="radio"]{width:auto;padding:0;margin-top:4px;flex:none}
 .tiroir.sans-anim{animation:none}
+.table-boite input[type="date"]{border:1px solid var(--filet);background:var(--surface);border-radius:9px;padding:6px 8px;width:100%}
 fieldset.champ{border:1px solid var(--filet);border-radius:10px;padding:8px 12px 10px}
 .grille-coches{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.88rem}
 .grille-coches label{display:flex;gap:6px;align-items:flex-start}
@@ -228,7 +229,7 @@ details.preuve summary{cursor:pointer;font-weight:500;color:var(--terre)}
 (function(){
 "use strict";
 var TZ = "Indian/Reunion";
-var CLE = "ba-crm-demo-v2";
+var CLE = "ba-crm-demo-v3";
 var H = 3600e3, J = 24 * H;
 
 /* ---------- Référentiels ---------- */
@@ -303,8 +304,9 @@ function graine(){
     {id:"i2", nom:"Fabienne Mussard", type:"Salarié", metiers:["Garde d’enfants (plus de 3 ans)"], secteur:"Ouest", heures:20, dispos:["Sortie d’école","Soir"], vehicule:true, depuis:il(500), docs:[]},
     {id:"i5", nom:"Corinne Payet", type:"Salarié", metiers:["Ménage","Repassage","Garde d’enfants (plus de 3 ans)"], secteur:"Nord", heures:15, dispos:["Matin","Sortie d’école","Soir"], vehicule:false, depuis:il(300), docs:[]},
     {id:"i6", nom:"Johan Hoarau", type:"Salarié", metiers:["Ménage"], secteur:"Ouest", heures:10, dispos:["Matin","Après-midi"], vehicule:true, depuis:il(200), docs:[]},
-    {id:"i3", nom:"Olivier Clain", type:"Sous-traitant", metiers:["Jardinage","Petit bricolage"], secteur:"Sud", dispos:["Matin","Week-end"], vehicule:true, materiel:true, nsap:"SAP000000003 (fictif)", depuis:il(600), docs:[{nom:"Attestation de vigilance Urssaf", exp:dans(12)},{nom:"Attestation d’assurance RC pro", exp:dans(210)},{nom:"Récépissé de déclaration SAP", exp:null}]},
-    {id:"i4", nom:"Mélanie Pothin", type:"Sous-traitant", metiers:["Soutien scolaire"], secteur:"Est", dispos:["Après-midi","Soir"], vehicule:true, nsap:"SAP000000004 (fictif)", depuis:il(700), docs:[{nom:"Attestation de vigilance Urssaf", exp:dans(-5)},{nom:"Attestation d’assurance RC pro", exp:dans(90)},{nom:"Récépissé de déclaration SAP", exp:null}]}
+    {id:"i3", nom:"Olivier Clain", type:"Sous-traitant", metiers:["Jardinage","Petit bricolage"], secteur:"Sud", dispos:["Matin","Week-end"], vehicule:true, materiel:true, nsap:"SAP000000003 (fictif)", depuis:il(600), st:{recepisse:true, activites:["Jardinage","Petit bricolage"], contrat:il(590), rcExp:dans(210), vigExp:dans(12), caHT:6200, tva:"8,5 %", tarifHT:22, prixClientTTC:35}},
+    {id:"i4", nom:"Mélanie Pothin", type:"Sous-traitant", metiers:["Soutien scolaire"], secteur:"Est", dispos:["Après-midi","Soir"], vehicule:true, nsap:"SAP000000004 (fictif)", depuis:il(700), st:{recepisse:true, activites:["Soutien scolaire"], contrat:il(690), rcExp:dans(90), vigExp:dans(-5), caHT:7400, tva:"Franchise en base", tarifHT:20, prixClientTTC:30}},
+    {id:"i7", nom:"Steeve Grondin", type:"Sous-traitant", metiers:["Assistance informatique","Aide administrative"], secteur:"Sud", dispos:["Matin","Après-midi"], vehicule:true, nsap:"SAP000000005 (fictif)", depuis:il(60), st:{recepisse:true, activites:["Assistance informatique"], contrat:il(40), rcExp:dans(300), vigExp:null, caHT:1200, tva:"Franchise en base", tarifHT:24, prixClientTTC:38}}
   ];
   var k = [
     {id:"k1", nom:"Nathalie Fontaine", tel:"0692 55 44 33", commune:"Saint-André", services:[SERVICES[2]], intervenantId:"i4", logicielSap:true, depuis:il(230), demandeId:"d6"},
@@ -312,13 +314,13 @@ function graine(){
   ];
   var mails = ["c.hoarau","famille.payet","g.riviere.974","l.fontaine","m.grondin","s.techer","a.dijoux","j.ethève","n.boyer","p.lebon","r.maillot","v.nativel","e.clain","b.mussard"];
   var ins = mails.map(function(m, x){ return {email: norm(m).replace(/ /g,".") + "@exemple.fr", t: il(24 * (2 + x * 3)), actif: x !== 6, desinscritLe: x === 6 ? il(30) : null}; });
-  return {v:2, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
+  return {v:3, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
 }
 
 /* ---------- État ---------- */
 var etat, utilisatrice = "Manon", ouvert = null, filtreSecteur = "Tous", recherche = "", ongletInterv = "Salarié";
 function charger(){
-  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 2) return e; } } catch(x){}
+  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 3) return e; } } catch(x){}
   return graine();
 }
 function sauver(){ try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch(x){} }
@@ -338,14 +340,34 @@ function pole(service){ return String(service).split(" : ")[0]; }
 function enRetard(d){ return d.statut === "Nouvelle" && Date.now() > echeance(d.recu); }
 function copieHtml(txt){ return '<span class="copie"><span>' + h(txt) + '</span><button type="button" data-copier="' + h(txt) + '">Copier</button></span>'; }
 
-function etatDoc(doc){
-  if (!doc.exp) return {cls:"ok", txt:"Valide"};
-  var j = Math.ceil((doc.exp - Date.now()) / J);
-  if (j < 0) return {cls:"critique", txt:"Expirée depuis " + (-j) + " j"};
-  if (j <= 30) return {cls:"attention", txt:"Expire dans " + j + " j"};
-  return {cls:"ok", txt:"Valide jusqu’au " + jour(doc.exp)};
+var TOUS_METIERS = ["Ménage","Repassage","Garde d’enfants (plus de 3 ans)","Soutien scolaire","Aide administrative","Assistance informatique","Jardinage","Petit bricolage"];
+var METIERS_TAUX_NORMAL = ["Jardinage","Assistance informatique"];
+function eur(n){ return new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n || 0); }
+function joursAvant(exp){ return exp ? Math.ceil((exp - Date.now()) / J) : null; }
+function ligneDate(nom, exp, bloquantSiAbsent, renouv){
+  var j = joursAvant(exp);
+  if (j === null) return {nom:nom, cls:bloquantSiAbsent ? "critique" : "attention", txt:"Manquante", bloquant:bloquantSiAbsent};
+  if (j < 0) return {nom:nom, cls:bloquantSiAbsent ? "critique" : "attention", txt:"Expirée depuis " + (-j) + " j", bloquant:bloquantSiAbsent};
+  if (j <= 30) return {nom:nom, cls:"attention", txt:"Expire dans " + j + " j" + (renouv || "")};
+  return {nom:nom, cls:"ok", txt:"Valide jusqu’au " + jour(exp)};
 }
-function alertesInterv(i){ return (i.docs || []).map(etatDoc).filter(function(e){ return e.cls !== "ok"; }); }
+/* Les 4 pièces exigées de chaque sous-traitant, et ce qui bloque une mission */
+function conformiteST(i){
+  var s = i.st || {}, l = [];
+  s.activites = s.activites || [];
+  if (!s.recepisse) l.push({nom:"Récépissé de déclaration SAP", cls:"critique", txt:"Manquant", bloquant:true});
+  else if (!s.activites.length) l.push({nom:"Récépissé de déclaration SAP", cls:"critique", txt:"Fourni, activités déclarées à saisir", bloquant:true});
+  else l.push({nom:"Récépissé de déclaration SAP", cls:"ok", txt:"Activités : " + s.activites.join(", ")});
+  l.push(s.contrat ? {nom:"Contrat de sous-traitance écrit", cls:"ok", txt:"Signé le " + jour(s.contrat)} : {nom:"Contrat de sous-traitance écrit", cls:"critique", txt:"Non signé", bloquant:true});
+  l.push(ligneDate("Attestation d’assurance RC pro", s.rcExp, true));
+  var exigee = (s.caHT || 0) >= 5000;
+  var v = ligneDate("Attestation de vigilance Urssaf", s.vigExp, exigee, " (à redemander tous les 6 mois)");
+  if (!exigee && v.cls !== "ok") v.txt += ". Obligatoire dès 5 000 € HT (" + eur(s.caHT) + " à ce jour) : demandez-la dès maintenant";
+  if (exigee && v.cls === "critique") v.txt += ". Obligatoire : contrat au-delà de 5 000 € HT";
+  l.push(v);
+  return {lignes:l, bloquants:l.filter(function(x){ return x.bloquant; }), alertes:l.filter(function(x){ return x.cls !== "ok"; })};
+}
+function alertesInterv(i){ return i.type === "Sous-traitant" ? conformiteST(i).alertes : []; }
 
 /* Orientation salarié / sous-traitant */
 function orientation(c){
@@ -401,7 +423,13 @@ function suggestions(d){
     else raisons.push({ok:false, txt:"Pas disponible sur ces moments"});
     if (b.vehiculeRequis) { if (i.vehicule) { score += 1; raisons.push({ok:true, txt:"Véhiculé"}); } else raisons.push({ok:false, txt:"Sans véhicule"}); }
     if (pole(d.service) === "Le Terrain" && b.materiel === false) { if (i.materiel) { score += 1; raisons.push({ok:true, txt:"A son matériel"}); } else raisons.push({ok:false, txt:"Matériel à fournir"}); }
-    if (i.type === "Sous-traitant" && alertesInterv(i).some(function(a){ return a.cls === "critique"; })) bloque = "Document expiré : impossible de lui confier une mission tant qu’il n’est pas à jour.";
+    if (i.type === "Sous-traitant") {
+      var conf = conformiteST(i);
+      var horsRecepisse = req ? req.filter(function(m){ return i.metiers.indexOf(m) >= 0 && i.st.activites.indexOf(m) < 0; }) : [];
+      var couvert = !req || req.some(function(m){ return i.st.activites.indexOf(m) >= 0; });
+      if (conf.bloquants.length) bloque = "Mission impossible : " + conf.bloquants.map(function(b){ return b.nom.toLowerCase() + " (" + b.txt.split(".")[0].toLowerCase() + ")"; }).join(", ") + ".";
+      else if (!couvert) bloque = "Mission impossible : " + horsRecepisse.join(", ").toLowerCase() + " non inscrit(e) sur son récépissé SAP.";
+    }
     var charge = etat.clients.filter(function(k){ return k.intervenantId === i.id; }).length;
     return {i:i, score:score, raisons:raisons, bloque:bloque, charge:charge};
   }).filter(Boolean).sort(function(a, b2){ return (!!a.bloque - !!b2.bloque) || (b2.score - a.score) || (a.charge - b2.charge); });
@@ -441,9 +469,9 @@ function vueTableau(){
   retard.forEach(function(d){ taches.push({n:"critique", txt:"Rappeler " + d.nom + " (" + court(d.service) + ", " + d.commune + ")", sous:"Délai de 24 h ouvrées dépassé depuis " + relatif(echeance(d.recu)).replace("il y a ",""), ouvrir:"demandes:" + d.id}); });
   urg.filter(function(d){ return !enRetard(d); }).forEach(function(d){ taches.push({n:"attention", txt:"Demande urgente : " + d.nom, sous:court(d.service) + " · " + d.commune, ouvrir:"demandes:" + d.id}); });
   aVal.forEach(function(c){ taches.push({n:"attention", txt:"Valider le recrutement de " + c.prenom + " " + c.nom, sous:"Votre accord est requis (article 17 des statuts)", ouvrir:"candidats:" + c.id}); });
-  etat.intervenants.forEach(function(i){ (i.docs||[]).forEach(function(doc){ var e = etatDoc(doc); if (e.cls !== "ok") taches.push({n:e.cls, txt:doc.nom + " de " + i.nom, sous:e.txt + ". Sans attestation à jour, vous êtes solidairement responsable en cas de travail dissimulé.", ouvrir:"intervenants:" + i.id}); }); });
+  etat.intervenants.forEach(function(i){ alertesInterv(i).forEach(function(e){ taches.push({n:e.cls, txt:e.nom + " : " + i.nom, sous:e.txt + (e.bloquant ? ". Aucune mission possible tant que ce n’est pas réglé." : "."), ouvrir:"intervenants:" + i.id}); }); });
   etat.demandes.filter(function(d){ return d.affectation && d.affectation.statut === "Proposée"; }).forEach(function(d){ var iv = trouve("intervenants", d.affectation.intervenantId); taches.push({n:"", txt:"Relancer " + (iv ? iv.nom : "le sous-traitant") + " : mission pour " + d.nom, sous:"Proposée " + relatif(d.affectation.t), ouvrir:"demandes:" + d.id}); });
-  etat.demandes.filter(function(d){ return (d.statut === "Devis envoyé" || d.statut === "Signée") && !(d.affectation && d.affectation.statut !== "Refusée"); }).forEach(function(d){ taches.push({n:d.statut === "Signée" ? "attention" : "", txt:"Trouver un intervenant pour " + d.nom, sous:court(d.service) + " · " + d.commune + (manquesBesoin(d).length ? " · besoin à compléter" : ""), ouvrir:"demandes:" + d.id}); });
+  etat.demandes.filter(function(d){ var kc = d.clientId && trouve("clients", d.clientId); return (d.statut === "Devis envoyé" || d.statut === "Signée") && !(kc && kc.intervenantId) && !(d.affectation && d.affectation.statut !== "Refusée"); }).forEach(function(d){ taches.push({n:d.statut === "Signée" ? "attention" : "", txt:"Trouver un intervenant pour " + d.nom, sous:court(d.service) + " · " + d.commune + (manquesBesoin(d).length ? " · besoin à compléter" : ""), ouvrir:"demandes:" + d.id}); });
   etat.clients.filter(function(k){ return !k.logicielSap; }).forEach(function(k){ taches.push({n:"", txt:"Créer " + k.nom + " dans le logiciel de facturation SAP", sous:"Client depuis le " + jour(k.depuis), ouvrir:"clients:" + k.id}); });
   nouv.filter(function(d){ return !d.urgent && !enRetard(d); }).forEach(function(d){ taches.push({n:"", txt:"Rappeler " + d.nom, sous:"Avant " + dateHeure(echeance(d.recu)), ouvrir:"demandes:" + d.id}); });
   var actives = etat.demandes.filter(function(d){ return d.statut !== "Perdue"; });
@@ -521,7 +549,8 @@ function vueIntervenants(){
     '<div class="onglets">' + ["Salarié","Sous-traitant"].map(function(t){ var n = etat.intervenants.filter(function(i){ return i.type === t; }).length; return '<button class="filtre" data-onglet="' + t + '" aria-pressed="' + (ongletInterv === t) + '">' + (t === "Salarié" ? "Salariés" : "Sous-traitants") + ' (' + n + ')</button>'; }).join("") + '</div>' +
     (liste.length ? '<div class="cartes-liste">' + liste.map(function(i){
       var al = alertesInterv(i);
-      var puces = i.type === "Salarié" ? '<span class="puce">' + i.heures + ' h par semaine</span>' : (al.length ? al.map(function(a){ return '<span class="puce ' + a.cls + '">Document : ' + h(a.txt.toLowerCase()) + '</span>'; }).join("") : '<span class="puce ok">Documents à jour</span>');
+      var cf = i.type === "Sous-traitant" ? conformiteST(i) : null;
+      var puces = i.type === "Salarié" ? '<span class="puce">' + i.heures + ' h par semaine</span>' : (cf.bloquants.length ? '<span class="puce critique">Missions bloquées</span>' : al.length ? '<span class="puce attention">' + al.length + ' pièce' + (al.length > 1 ? 's' : '') + ' à surveiller</span>' : '<span class="puce ok">Dossier conforme</span>') + '<span class="puce">TVA : ' + h(i.st.tva) + '</span>';
       return '<button class="carte" data-ouvrir="intervenants:' + i.id + '"><b>' + h(i.nom) + '</b><span class="meta">' + h(i.metiers.join(", ")) + '</span><span class="meta">Secteur ' + h(i.secteur) + ' · depuis le ' + jour(i.depuis) + '</span><span class="puces">' + puces + '</span></button>';
     }).join("") + '</div>' : '<p class="vide">Aucun intervenant dans cette catégorie.</p>');
 }
@@ -668,12 +697,41 @@ function ficheCandidat(c){
     '<section class="bloc"><h3>Candidature</h3><dl class="fiche"><dt>Téléphone</dt><dd>' + copieHtml(c.tel) + '</dd><dt>E-mail</dt><dd>' + copieHtml(c.email) + '</dd><dt>Disponibilités</dt><dd>' + h(c.dispos.join(", ") || "Non précisées") + '</dd><dt>Zones</dt><dd>' + h(c.zones.join(", ") || "Non précisées") + '</dd><dt>CV</dt><dd>cv-' + h(norm(c.nom).replace(/ /g,"-")) + '.pdf <span class="puce">fictif</span></dd></dl></section>' +
     journalHtml(c));
 }
+function dateVal(ts){ return ts ? new Date(ts + 4*H).toISOString().slice(0,10) : ""; }
+function dossierST(i){
+  var s = i.st, cf = conformiteST(i);
+  var ctrl = {
+    "Récépissé de déclaration SAP": '<label class="coches" style="display:flex;gap:6px"><input type="checkbox" data-st="recepisse"' + (s.recepisse ? ' checked' : '') + '><span>Reçu</span></label>',
+    "Contrat de sous-traitance écrit": '<input type="date" data-st="contrat" aria-label="Date de signature" value="' + dateVal(s.contrat) + '">',
+    "Attestation d’assurance RC pro": '<input type="date" data-st="rcExp" aria-label="Fin de validité" value="' + dateVal(s.rcExp) + '">',
+    "Attestation de vigilance Urssaf": '<input type="date" data-st="vigExp" aria-label="Fin de validité" value="' + dateVal(s.vigExp) + '">'
+  };
+  var tauxClient = METIERS_TAUX_NORMAL.indexOf(s.activites[0] || i.metiers[0]) >= 0 ? 8.5 : 2.1;
+  var prixHT = (s.prixClientTTC || 0) / (1 + tauxClient / 100);
+  var tvaST = s.tva === "8,5 %" ? (s.tarifHT || 0) * 0.085 : 0;
+  return (cf.bloquants.length ? '<div class="encadre critique"><p><strong>Aucune mission possible.</strong> Pas de récépissé, pas de contrat écrit ou pas d’assurance valide : la sous-traitance n’est pas permise.</p></div>' : '') +
+    '<section class="bloc"><h3>Dossier de sous-traitance</h3><div class="table-boite"><table><tbody>' + cf.lignes.map(function(l){
+      return '<tr><td>' + h(l.nom) + '<br><span class="puce ' + l.cls + '" style="white-space:normal">' + h(l.txt) + '</span></td><td style="width:170px">' + (ctrl[l.nom] || '') + '</td></tr>';
+    }).join("") + '</tbody></table></div></section>' +
+    '<fieldset class="champ"><legend>Activités inscrites sur son récépissé SAP</legend><div class="grille-coches">' + TOUS_METIERS.map(function(m){ return '<label><input type="checkbox" data-st-act value="' + h(m) + '"' + (s.activites.indexOf(m) >= 0 ? ' checked' : '') + '><span>' + h(m) + '</span></label>'; }).join("") + '</div></fieldset>' +
+    '<p class="vide">Une mission ne peut porter que sur une activité inscrite sur son récépissé.</p>' +
+    '<section class="bloc"><h3>Facturation et TVA</h3><div class="formulaire">' +
+      '<div class="champ"><label for="st-ca">Facturé depuis le début du contrat (€ HT)</label><input id="st-ca" type="number" min="0" step="100" data-st="caHT" value="' + (s.caHT || 0) + '"></div>' +
+      '<div class="champ"><label for="st-tva">Sa TVA</label><select id="st-tva" data-st="tva"><option' + (s.tva === "8,5 %" ? ' selected' : '') + '>8,5 %</option><option' + (s.tva !== "8,5 %" ? ' selected' : '') + '>Franchise en base</option></select></div>' +
+      '<div class="champ"><label for="st-tarif">Son tarif horaire (€ HT)</label><input id="st-tarif" type="number" min="0" step="0.5" data-st="tarifHT" value="' + (s.tarifHT || 0) + '"></div>' +
+      '<div class="champ"><label for="st-prix">Prix client de l’heure (€ TTC, hypothèse)</label><input id="st-prix" type="number" min="0" step="0.5" data-st="prixClientTTC" value="' + (s.prixClientTTC || 0) + '"></div>' +
+    '</div>' +
+    '<div class="table-boite" style="margin-top:10px"><table><tbody>' +
+      '<tr><td>Prix client HT (TVA SAP ' + String(tauxClient).replace(".", ",") + ' % sur ' + h((s.activites[0] || i.metiers[0]).toLowerCase()) + ')</td><td class="num">' + eur(prixHT) + '</td></tr>' +
+      '<tr><td>Facture du sous-traitant : ' + eur(s.tarifHT) + ' HT' + (tvaST ? ' + ' + eur(tvaST) + ' de TVA à 8,5 %' : ', sans TVA') + '</td><td class="num">− ' + eur(s.tarifHT) + '</td></tr>' +
+      '<tr><td><strong>Marge brute par heure</strong>, si Base Arrière est assujettie et récupère la TVA</td><td class="num"><strong>' + eur(prixHT - (s.tarifHT || 0)) + '</strong></td></tr>' +
+    '</tbody></table></div>' +
+    '<p class="vide">Le sous-traitant vous facture au taux normal (8,5 % à La Réunion) s’il est assujetti. Vous facturez le client au taux SAP. Si Base Arrière n’était pas assujettie, ces ' + eur(tvaST) + ' par heure deviendraient un coût.</p></section>' +
+    '<div class="encadre"><p><strong>À reporter sur chaque facture client</strong> pour les interventions qu’il réalise : ' + h(i.nom) + ', déclaration SAP n° ' + h(i.nsap || "à saisir") + '.</p></div>';
+}
 function ficheIntervenant(i){
   var clients = etat.clients.filter(function(k){ return k.intervenantId === i.id; });
-  var docs = i.type === "Sous-traitant" ? '<section class="bloc"><h3>Documents obligatoires</h3><div class="table-boite"><table><tbody>' + i.docs.map(function(doc, x){
-    var e = etatDoc(doc);
-    return '<tr><td>' + h(doc.nom) + '<br><span class="puce ' + e.cls + '">' + h(e.txt) + '</span></td><td style="width:150px">' + (doc.exp ? '<label class="champ"><span style="font-size:.78rem;color:var(--doux)">Fin de validité</span><input type="date" data-doc="' + x + '" value="' + new Date(doc.exp + 4*H).toISOString().slice(0,10) + '"></label>' : '') + '</td></tr>';
-  }).join("") + '</tbody></table></div><p class="vide">L’attestation de vigilance Urssaf se redemande tous les 6 mois pour tout sous-traitant facturant plus de 5 000 € HT sur l’année.</p></section>' :
+  var docs = i.type === "Sous-traitant" ? dossierST(i) :
     '<section class="bloc"><h3>Contrat</h3><dl class="fiche"><dt>Durée hebdo</dt><dd>' + i.heures + ' heures</dd><dt>Paie</dt><dd>Export mensuel vers le logiciel SAP ou l’expert-comptable</dd></dl></section>';
   return tiroir(i.nom, (i.type === "Salarié" ? "Salarié(e)" : "Sous-traitant(e)") + ' · secteur ' + h(i.secteur),
     (i.type === "Sous-traitant" ? '<div class="encadre"><p>Missions proposées, jamais imposées. Pas de planning, pas de pointage : le sous-traitant organise son travail, utilise son matériel et vous facture.</p></div>' : '') +
@@ -686,6 +744,7 @@ function ficheClient(k){
   return tiroir(k.nom, h(k.commune) + ' · ' + secteurDe(k.commune) + ' · client depuis le ' + jour(k.depuis),
     '<section class="bloc"><h3>Coordonnées</h3><dl class="fiche"><dt>Téléphone</dt><dd>' + copieHtml(k.tel) + '</dd><dt>Services</dt><dd>' + h(k.services.join(", ")) + '</dd></dl></section>' +
     '<section class="bloc"><h3>Intervenant</h3><div class="champ"><label for="choix-interv">Intervenant habituel</label><select id="choix-interv" data-interv><option value="">À affecter</option>' + opts + '</select></div></section>' +
+    (function(){ var iv = trouve("intervenants", k.intervenantId); return iv && iv.type === "Sous-traitant" ? '<div class="encadre attention"><p>Intervenant sous-traitant : chaque facture doit mentionner <strong>' + h(iv.nom) + '</strong> et son numéro de déclaration SAP <strong>' + h(iv.nsap || "à saisir") + '</strong>. À paramétrer dans le logiciel SAP.</p></div>' : ''; })() +
     '<section class="bloc"><h3>Facturation</h3><div class="coches"><label><input type="checkbox" data-logiciel' + (k.logicielSap ? ' checked' : '') + '><span>Client créé dans le logiciel de facturation SAP</span></label></div><p class="vide">Factures, attestation fiscale et, plus tard, avance immédiate : gérées dans le logiciel SAP du marché.</p></section>' +
     (d ? '<div class="actions"><button class="btn" data-ouvrir="demandes:' + d.id + '">Voir la demande d’origine</button></div>' : ''));
 }
@@ -802,10 +861,10 @@ document.addEventListener("click", function(e){
   if (a === "recruter" && o) {
     o.etape = "Recrutée"; o.dernierContact = Date.now(); ajouterNote(o, "Recruté(e) comme " + o.contrat.toLowerCase() + ".");
     var sect = o.zones[0] || secteurDe(o.commune);
-    var docs = o.contrat === "Sous-traitant" ? [{nom:"Attestation de vigilance Urssaf", exp:Date.now() + 180 * J},{nom:"Attestation d’assurance RC pro", exp:Date.now() + 365 * J},{nom:"Récépissé de déclaration SAP", exp:null}] : [];
-    var nouvel = {id:id("i"), nom:o.prenom + " " + o.nom, type:o.contrat, metiers:o.metiers.slice(), secteur:sect, heures:o.contrat === "Salarié" ? 20 : null, dispos:o.dispos.slice(), vehicule:true, nsap:o.nsap, depuis:Date.now(), docs:docs};
+    var st = o.contrat === "Sous-traitant" ? {recepisse:!!o.nsap, activites:[], contrat:null, rcExp:null, vigExp:null, caHT:0, tva:"8,5 %", tarifHT:20, prixClientTTC:30} : null;
+    var nouvel = {id:id("i"), nom:o.prenom + " " + o.nom, type:o.contrat, metiers:o.metiers.slice(), secteur:sect, heures:o.contrat === "Salarié" ? 20 : null, dispos:o.dispos.slice(), vehicule:true, nsap:o.nsap, depuis:Date.now(), st:st};
     etat.intervenants.push(nouvel); ongletInterv = o.contrat;
-    maj("Fiche intervenant créée pour " + nouvel.nom + ".");
+    maj(st ? "Fiche créée pour " + nouvel.nom + ". Dossier de sous-traitance à compléter avant toute mission." : "Fiche intervenant créée pour " + nouvel.nom + ".");
     return;
   }
   if (a === "refuser" && o) {
@@ -836,7 +895,20 @@ document.addEventListener("change", function(e){
     maj(eu ? "Contrat modifié : les accords de la direction sont à redonner." : "Type de contrat : " + o.contrat);
     return;
   }
-  if (t.dataset.doc !== undefined && t.value) { o.docs[+t.dataset.doc].exp = new Date(t.value + "T12:00:00+04:00").getTime(); maj("Date mise à jour."); return; }
+  if (t.dataset.st && o.st) {
+    var cle = t.dataset.st;
+    if (t.type === "checkbox") o.st[cle] = t.checked;
+    else if (t.type === "date") o.st[cle] = t.value ? new Date(t.value + "T12:00:00+04:00").getTime() : null;
+    else if (t.type === "number") o.st[cle] = Number(t.value) || 0;
+    else o.st[cle] = t.value;
+    maj(); return;
+  }
+  if (t.hasAttribute("data-st-act") && o.st) {
+    var la = o.st.activites;
+    if (t.checked && la.indexOf(t.value) < 0) la.push(t.value);
+    if (!t.checked && la.indexOf(t.value) >= 0) la.splice(la.indexOf(t.value), 1);
+    maj(); return;
+  }
   if (t.hasAttribute("data-interv")) { o.intervenantId = t.value; maj(t.value ? "Intervenant affecté." : "Intervenant retiré."); return; }
   if (t.hasAttribute("data-logiciel")) { o.logicielSap = t.checked; maj(t.checked ? "Noté : client créé dans le logiciel SAP." : "Noté : client à créer dans le logiciel SAP."); return; }
 });
