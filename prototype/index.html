@@ -229,7 +229,7 @@ details.preuve summary{cursor:pointer;font-weight:500;color:var(--terre)}
 (function(){
 "use strict";
 var TZ = "Indian/Reunion";
-var CLE = "ba-crm-demo-v5";
+var CLE = "ba-crm-demo-v6";
 var H = 3600e3, J = 24 * H;
 
 /* ---------- Référentiels ---------- */
@@ -337,13 +337,23 @@ function graine(){
   i.filter(function(x){ return x.id === "i2"; })[0].onboarding.casier = il(500);
   var corinne = i.filter(function(x){ return x.id === "i5"; })[0];
   corinne.onboarding = {dpae:il(300), contrat:il(300), registre:il(300), charte:il(300), logiciel:il(299), casier:il(305)};
-  return {v:5, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
+  /* Factures telles que le logiciel SAP les renverrait (prix horaire hypothétique : 30 € TTC) */
+  function fac(num, kid, mois, heures, emise, statut, prel, iid, note){ return {num:num, clientId:kid, mois:mois, heures:heures, prixTTC:30, tva:2.1, emise:emise, statut:statut, prelevement:prel, intervenantId:iid, note:note || ""}; }
+  var debutMois = function(decal){ var x = new Date(n + 4*H); return Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + decal, 1, 8) - 4*H; };
+  var f = [
+    fac("2026-0001","k1",debutMois(-4),11,debutMois(-3),"Payée",debutMois(-3) + 9*J,"i4"),
+    fac("2026-0002","k1",debutMois(-3),13,debutMois(-2),"Payée",debutMois(-2) + 9*J,"i4"),
+    fac("2026-0003","k1",debutMois(-2),15,debutMois(-1),"Payée",debutMois(-1) + 9*J,"i4","Dont 1 heure offerte (geste commercial du 30 oct.)"),
+    fac("2026-0004","k1",debutMois(-1),13,debutMois(0),"Prélèvement programmé",debutMois(0) + 9*J,"i4")
+  ];
+  f[2].heuresOffertes = 1;
+  return {v:6, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins, factures:f};
 }
 
 /* ---------- État ---------- */
 var etat, utilisatrice = "Manon", ouvert = null, filtreSecteur = "Tous", recherche = "", ongletInterv = "Salarié";
 function charger(){
-  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 5) return e; } } catch(x){}
+  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 6) return e; } } catch(x){}
   return graine();
 }
 function sauver(){ try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch(x){} }
@@ -608,6 +618,7 @@ var VUES = [
   {id:"candidats", nom:"Candidatures"},
   {id:"intervenants", nom:"Intervenants"},
   {id:"clients", nom:"Clients"},
+  {id:"facturation", nom:"Facturation"},
   {id:"attente", nom:"Liste d’attente"}
 ];
 function vueCourante(){ var v = location.hash.slice(1); return VUES.some(function(x){ return x.id === v; }) ? v : "tableau"; }
@@ -642,6 +653,7 @@ function vueTableau(){
   etat.intervenants.forEach(function(i){ alertesInterv(i).forEach(function(e){ taches.push({n:e.cls, txt:e.nom + " : " + i.nom, sous:e.txt + (e.bloquant ? ". Aucune mission possible tant que ce n’est pas réglé." : "."), ouvrir:"intervenants:" + i.id}); }); });
   etat.demandes.filter(function(d){ return d.affectation && d.affectation.statut === "Proposée"; }).forEach(function(d){ var iv = trouve("intervenants", d.affectation.intervenantId); taches.push({n:"", txt:"Relancer " + (iv ? iv.nom : "le sous-traitant") + " : mission pour " + d.nom, sous:"Proposée " + relatif(d.affectation.t), ouvrir:"demandes:" + d.id}); });
   etat.demandes.filter(function(d){ var kc = d.clientId && trouve("clients", d.clientId); return (d.statut === "Devis envoyé" || d.statut === "Signée") && !(kc && kc.intervenantId) && !(d.affectation && d.affectation.statut !== "Refusée"); }).forEach(function(d){ taches.push({n:d.statut === "Signée" ? "attention" : "", txt:"Trouver un intervenant pour " + d.nom, sous:court(d.service) + " · " + d.commune + (manquesBesoin(d).length ? " · besoin à compléter" : ""), ouvrir:"demandes:" + d.id}); });
+  (etat.factures || []).filter(function(fa){ return fa.statut === "Envoyée" || fa.statut === "Impayée"; }).forEach(function(fa){ var kf = trouve("clients", fa.clientId); taches.push({n: fa.statut === "Impayée" ? "critique" : "attention", txt:"Facture " + fa.num + " de " + (kf ? kf.nom : "") + " : " + fa.statut.toLowerCase(), sous: fa.note || ("Émise le " + jour(fa.emise)), ouvrir:"clients:" + fa.clientId}); });
   etat.clients.filter(function(k){ return !k.logicielSap; }).forEach(function(k){ taches.push({n:"", txt:"Créer " + k.nom + " dans le logiciel de facturation SAP", sous:"Client depuis le " + jour(k.depuis), ouvrir:"clients:" + k.id}); });
   nouv.filter(function(d){ return !d.urgent && !enRetard(d); }).forEach(function(d){ taches.push({n:"", txt:"Rappeler " + d.nom, sous:"Avant " + dateHeure(echeance(d.recu)), ouvrir:"demandes:" + d.id}); });
   var actives = etat.demandes.filter(function(d){ return d.statut !== "Perdue"; });
@@ -737,6 +749,51 @@ function vueClients(){
     }).join("") : '<tr><td colspan="7" class="vide">Aucun client.</td></tr>') + '</tbody></table></div>';
 }
 
+function montants(fa){
+  var factur = fa.heures - (fa.heuresOffertes || 0);
+  var ttc = factur * fa.prixTTC, ht = ttc / (1 + fa.tva / 100);
+  return {ttc:ttc, ht:ht, tva:ttc - ht};
+}
+function moisLib(ts){ var m = fmt(ts,{month:"long",year:"numeric"}); return m.charAt(0).toUpperCase() + m.slice(1); }
+function clsStatut(st){ return st === "Payée" ? "ok" : st === "Impayée" ? "critique" : "attention"; }
+function factureLigne(fa, avecClient){
+  var k = trouve("clients", fa.clientId), iv = trouve("intervenants", fa.intervenantId), m = montants(fa);
+  return '<tr><td class="num" style="white-space:nowrap">' + h(fa.num) + '</td>' + (avecClient ? '<td><button class="btn-lien" data-ouvrir="clients:' + fa.clientId + '">' + h(k ? k.nom : "") + '</button></td>' : '') +
+    '<td>' + moisLib(fa.mois) + '</td><td class="num">' + fa.heures + ' h' + (fa.heuresOffertes ? '<br><small style="color:var(--doux)">dont ' + fa.heuresOffertes + ' h offerte</small>' : '') + '</td>' +
+    '<td class="num">' + eur(m.ht) + '<br><small style="color:var(--doux)">TVA ' + String(fa.tva).replace(".", ",") + ' % : ' + eur(m.tva) + '</small></td><td class="num"><strong>' + eur(m.ttc) + '</strong></td>' +
+    '<td>' + (iv ? h(iv.nom) + (iv.type === "Sous-traitant" ? '<br><small style="color:var(--doux)">sous-traitant, SAP n° ' + h(iv.nsap) + '</small>' : '') : '') + '</td>' +
+    '<td><span class="puce ' + clsStatut(fa.statut) + '">' + h(fa.statut) + '</span><br><small style="color:var(--doux)">' + (fa.statut === "Payée" ? 'prélevée le ' + jour(fa.prelevement) : fa.prelevement ? 'prélèvement le ' + jour(fa.prelevement) : (fa.note || 'émise le ' + jour(fa.emise))) + '</small></td></tr>';
+}
+function tableFactures(liste, avecClient){
+  return '<div class="table-boite"><table><thead><tr><th>N°</th>' + (avecClient ? '<th>Client</th>' : '') + '<th>Mois</th><th>Heures</th><th>HT et TVA</th><th>TTC</th><th>Intervenant</th><th>Paiement</th></tr></thead><tbody>' +
+    (liste.length ? liste.map(function(fa){ return factureLigne(fa, avecClient); }).join("") : '<tr><td colspan="8" class="vide">Aucune facture.</td></tr>') + '</tbody></table></div>';
+}
+function vueFacturation(){
+  var fs = (etat.factures || []).slice().sort(function(a, b){ return b.emise - a.emise || (b.num > a.num ? 1 : -1); });
+  var dernierMois = fs.length ? fs[0].mois : null;
+  var duMois = fs.filter(function(fa){ return fa.mois === dernierMois; });
+  var total = duMois.reduce(function(n, fa){ return n + montants(fa).ttc; }, 0);
+  var heures = duMois.reduce(function(n, fa){ return n + fa.heures; }, 0);
+  var aEncaisser = fs.filter(function(fa){ return fa.statut !== "Payée"; });
+  var annee = fs.filter(function(fa){ return fa.statut === "Payée" && fmt(fa.prelevement,{year:"numeric"}) === fmt(Date.now(),{year:"numeric"}); }).reduce(function(n, fa){ return n + montants(fa).ttc; }, 0);
+  var sansLogiciel = etat.clients.filter(function(k){ return !k.logicielSap; });
+  return '<div class="entete-vue"><div><h1>Facturation</h1><p>Les factures sont produites le 1er de chaque mois par le logiciel SAP, à partir des heures pointées. Le CRM affiche ce que le logiciel lui renvoie, pour suivre les paiements sans changer d’outil.</p></div></div>' +
+    '<div class="encadre attention" style="margin-bottom:16px"><p><strong>Données simulées.</strong> Elles arriveront du logiciel SAP retenu, par son API. Prix horaire hypothétique : 30 € TTC, en attendant vos tarifs.</p></div>' +
+    '<div class="chiffres">' +
+      '<div class="chiffre"><span class="val">' + eur(total).replace(/,\d\d/, "") + '</span><span class="lib">Facturé pour ' + (dernierMois ? moisLib(dernierMois).toLowerCase() : "") + '</span><span class="sous">' + heures + ' heures, ' + duMois.length + ' facture' + (duMois.length > 1 ? 's' : '') + ' émise' + (duMois.length > 1 ? 's' : '') + ' le 1er</span></div>' +
+      '<div class="chiffre"><span class="val">' + aEncaisser.length + '</span><span class="lib">À encaisser</span><span class="sous">' + eur(aEncaisser.reduce(function(n, fa){ return n + montants(fa).ttc; }, 0)) + ' TTC</span></div>' +
+      '<div class="chiffre"><span class="val">' + eur(annee).replace(/,\d\d/, "") + '</span><span class="lib">Encaissé en ' + fmt(Date.now(),{year:"numeric"}) + '</span><span class="sous">Base des attestations fiscales de janvier</span></div>' +
+      '<div class="chiffre' + (sansLogiciel.length ? ' critique' : '') + '"><span class="val">' + sansLogiciel.length + '</span><span class="lib">Client' + (sansLogiciel.length > 1 ? 's' : '') + ' hors logiciel SAP</span><span class="sous">Ils ne seront pas facturés</span></div>' +
+    '</div>' +
+    '<section class="bloc" style="margin-bottom:18px"><h3>Comment une facture est faite</h3><ol style="margin:0;padding-left:20px;display:grid;gap:4px">' +
+      '<li>L’intervenant pointe ses heures sur l’application mobile du logiciel SAP.</li>' +
+      '<li>Le 1er du mois, le logiciel génère la facture de chaque client, avec les mentions obligatoires : n° de déclaration SAP de Base Arrière, intervenant, dates, durées, prix horaire, TVA.</li>' +
+      '<li>Pour un sous-traitant, la facture porte aussi son nom et son n° de déclaration SAP.</li>' +
+      '<li>La facture part par e-mail et vaut pré-notification : le prélèvement SEPA a lieu au moins 5 jours plus tard.</li>' +
+      '<li>En janvier, le logiciel produit l’attestation fiscale annuelle de chaque client.</li>' +
+    '</ol></section>' +
+    '<h2 style="font-size:1.3rem;margin-bottom:10px">Toutes les factures</h2>' + tableFactures(fs, true);
+}
 function vueAttente(){
   var actifs = etat.inscrits.filter(function(x){ return x.actif; });
   var liste = etat.inscrits.slice().sort(function(a,b){ return b.t - a.t; }).filter(function(x){ return filtreTexte(x, ["email"]); });
@@ -952,7 +1009,8 @@ function ficheClient(k){
     '<section class="bloc"><h3>Coordonnées</h3><dl class="fiche"><dt>Téléphone</dt><dd>' + copieHtml(k.tel) + '</dd><dt>Services</dt><dd>' + h(k.services.join(", ")) + '</dd></dl></section>' +
     '<section class="bloc"><h3>Intervenant</h3><div class="champ"><label for="choix-interv">Intervenant habituel</label><select id="choix-interv" data-interv><option value="">À affecter</option>' + opts + '</select></div></section>' +
     (function(){ var iv = trouve("intervenants", k.intervenantId); return iv && iv.type === "Sous-traitant" ? '<div class="encadre attention"><p>Intervenant sous-traitant : chaque facture doit mentionner <strong>' + h(iv.nom) + '</strong> et son numéro de déclaration SAP <strong>' + h(iv.nsap || "à saisir") + '</strong>. À paramétrer dans le logiciel SAP.</p></div>' : ''; })() +
-    '<section class="bloc"><h3>Facturation</h3><div class="coches"><label><input type="checkbox" data-logiciel' + (k.logicielSap ? ' checked' : '') + '><span>Client créé dans le logiciel de facturation SAP</span></label></div><p class="vide">Factures, attestation fiscale et, plus tard, avance immédiate : gérées dans le logiciel SAP du marché.</p></section>' +
+    '<section class="bloc"><h3>Facturation</h3><div class="coches"><label><input type="checkbox" data-logiciel' + (k.logicielSap ? ' checked' : '') + '><span>Client créé dans le logiciel de facturation SAP</span></label></div><p class="vide">Factures, attestation fiscale et, plus tard, avance immédiate : gérées dans le logiciel SAP du marché.</p>' +
+      (function(){ var fk = (etat.factures || []).filter(function(fa){ return fa.clientId === k.id; }).sort(function(a, b){ return b.emise - a.emise; }); return fk.length ? '<p style="margin:10px 0 6px;font-weight:600">Factures reçues du logiciel SAP (simulées)</p>' + tableFactures(fk, false) : '<p class="vide">Aucune facture pour l’instant.</p>'; })() + '</section>' +
     (d ? '<div class="actions"><button class="btn" data-ouvrir="demandes:' + d.id + '">Voir la demande d’origine</button></div>' : '') +
     journalK);
 }
@@ -978,7 +1036,7 @@ function formulaireDemande(){
 function rendre(){
   rendreNav();
   var v = vueCourante();
-  var html = {tableau:vueTableau, demandes:vueDemandes, candidats:vueCandidats, intervenants:vueIntervenants, clients:vueClients, attente:vueAttente}[v]();
+  var html = {tableau:vueTableau, demandes:vueDemandes, candidats:vueCandidats, intervenants:vueIntervenants, clients:vueClients, facturation:vueFacturation, attente:vueAttente}[v]();
   var foc = document.activeElement && document.activeElement.id === "recherche" ? document.activeElement.selectionStart : null;
   $("#vue").innerHTML = html;
   if (foc !== null && $("#recherche")) { var r = $("#recherche"); r.focus(); try { r.setSelectionRange(foc, foc); } catch(x){} }
