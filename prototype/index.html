@@ -229,7 +229,7 @@ details.preuve summary{cursor:pointer;font-weight:500;color:var(--terre)}
 (function(){
 "use strict";
 var TZ = "Indian/Reunion";
-var CLE = "ba-crm-demo-v3";
+var CLE = "ba-crm-demo-v4";
 var H = 3600e3, J = 24 * H;
 
 /* ---------- Référentiels ---------- */
@@ -314,13 +314,27 @@ function graine(){
   ];
   var mails = ["c.hoarau","famille.payet","g.riviere.974","l.fontaine","m.grondin","s.techer","a.dijoux","j.ethève","n.boyer","p.lebon","r.maillot","v.nativel","e.clain","b.mussard"];
   var ins = mails.map(function(m, x){ return {email: norm(m).replace(/ /g,".") + "@exemple.fr", t: il(24 * (2 + x * 3)), actif: x !== 6, desinscritLe: x === 6 ? il(30) : null}; });
-  return {v:3, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
+  var Q = {
+    c1:{"Ménage et repassage":{"Expérience":"Plus de 3 ans","Lieux":"Chez des particuliers, en hôtellerie","Sait repasser":"Oui","Déplacements":"Permis et véhicule","Références":"Oui"}},
+    c2:{"Jardinage et bricolage":{"Expérience":"Plus de 3 ans","Savoir-faire":"Tonte, taille de haies, débroussaillage, montage de meubles","Matériel personnel":"Oui","Déplacements":"Permis et véhicule"}},
+    c3:{"Garde d’enfants":{"Expérience":"1 à 3 ans","Cadre":"En famille, en centre de loisirs","CAP AEPE":"En cours","Autres diplômes":"BAFA, PSC1","Déplacements":"Permis, sans véhicule","Casier judiciaire":"Accepte de le présenter"},"Soutien scolaire":{"Niveau d’études":"Licence (bac+3)","Matières":"Français, anglais","Niveaux":"Primaire, collège","Expérience":"Cours particuliers réguliers"}},
+    c4:{"Aide administrative et informatique":{"Expérience":"1 à 3 ans","Domaines":"Secrétariat, accueil","Démarches en ligne":"Très à l’aise","Word et Excel":"Je maîtrise","Déplacements":"Permis et véhicule"}},
+    c5:{"Ménage et repassage":{"Expérience":"Moins d’un an","Lieux":"Chez des particuliers","Sait repasser":"Non","Déplacements":"Sans permis","Références":"Non"}}
+  };
+  c.forEach(function(x){ x.questionnaire = Q[x.id] || {}; });
+  c[0].entretien = Math.floor((n + 4*H) / J) * J - 4*H + 2*J + 9.5*H; c[0].lieuEntretien = "Agence de Saint-Pierre";
+  var tout = {dpae:il(400), contrat:il(400), registre:il(400), mutuelle:il(390), vip:il(330), charte:il(400), logiciel:il(400), presentation:il(398)};
+  i.forEach(function(x){ if (x.type === "Salarié") x.onboarding = Object.assign({}, tout); });
+  i.filter(function(x){ return x.id === "i2"; })[0].onboarding.casier = il(500);
+  var corinne = i.filter(function(x){ return x.id === "i5"; })[0];
+  corinne.onboarding = {dpae:il(300), contrat:il(300), registre:il(300), charte:il(300), logiciel:il(299), casier:il(305)};
+  return {v:4, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins};
 }
 
 /* ---------- État ---------- */
 var etat, utilisatrice = "Manon", ouvert = null, filtreSecteur = "Tous", recherche = "", ongletInterv = "Salarié";
 function charger(){
-  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 3) return e; } } catch(x){}
+  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 4) return e; } } catch(x){}
   return graine();
 }
 function sauver(){ try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch(x){} }
@@ -383,6 +397,149 @@ function verifsOk(c){
   return c.verifs.appel && c.verifs.entretien && c.verifs.references && (!o.gardeEnfants || c.verifs.casier);
 }
 function aValiderPar(c, qui){ return c.etape === "Validation direction" && !c.validations[qui]; }
+
+/* ---------- Recrutement ---------- */
+var OBJECTIF = {"Salarié":10, "Sous-traitant":10};
+var POLE_DE_METIER = {"Ménage":"Ménage et repassage","Repassage":"Ménage et repassage","Garde d’enfants (plus de 3 ans)":"Garde d’enfants","Soutien scolaire":"Soutien scolaire","Aide administrative":"Aide administrative et informatique","Assistance informatique":"Aide administrative et informatique","Jardinage":"Jardinage et bricolage","Petit bricolage":"Jardinage et bricolage"};
+var ETAPES_EMBAUCHE = [
+  {cle:"dpae", nom:"Déclaration préalable à l’embauche (DPAE) à l’Urssaf", quand:"Avant le premier jour de travail", critique:true},
+  {cle:"contrat", nom:"Contrat de travail écrit signé", quand:"Temps partiel : durée et répartition des horaires obligatoires", critique:true},
+  {cle:"casier", nom:"Extrait de casier judiciaire présenté", quand:"Avant toute garde d’enfants", critique:true, garde:true},
+  {cle:"registre", nom:"Inscription au registre unique du personnel", quand:"Dès l’embauche"},
+  {cle:"mutuelle", nom:"Affiliation à la mutuelle et à la prévoyance", quand:"Dès l’embauche, sauf dispense écrite"},
+  {cle:"vip", nom:"Visite d’information et de prévention (médecine du travail)", quand:"Dans les 3 mois suivant l’embauche"},
+  {cle:"charte", nom:"Remise des consignes écrites et de la charte de confidentialité", quand:"Avant la première intervention"},
+  {cle:"logiciel", nom:"Création dans le logiciel SAP (planning, paie, application mobile)", quand:"Avant la première intervention"},
+  {cle:"presentation", nom:"Présentation au premier client", quand:"Lors de la première intervention"}
+];
+function etapesEmbauche(i){ var g = i.metiers.indexOf("Garde d’enfants (plus de 3 ans)") >= 0; return ETAPES_EMBAUCHE.filter(function(e){ return !e.garde || g; }); }
+function restantEmbauche(i){ i.onboarding = i.onboarding || {}; return etapesEmbauche(i).filter(function(e){ return !i.onboarding[e.cle]; }); }
+function pointsCandidat(c){
+  var forts = [], vigilance = [], q = c.questionnaire || {};
+  Object.keys(q).forEach(function(p){
+    var r = q[p];
+    if (r["Expérience"] === "Plus de 3 ans" || r["Expérience"] === "Cours particuliers réguliers") forts.push(p + " : " + r["Expérience"].toLowerCase());
+    if (r["Expérience"] === "Aucune" || r["Expérience"] === "Moins d’un an") vigilance.push(p + " : expérience " + r["Expérience"].toLowerCase());
+    if (r["Déplacements"] === "Permis et véhicule") { if (forts.indexOf("Véhiculé(e)") < 0) forts.push("Véhiculé(e)"); }
+    else if (r["Déplacements"]) { if (vigilance.indexOf(r["Déplacements"]) < 0) vigilance.push(r["Déplacements"]); }
+    if (r["Références"] === "Non") vigilance.push("Pas de références");
+    if (r["Matériel personnel"] === "Oui") forts.push("A son matériel");
+    if (r["CAP AEPE"] === "Oui") forts.push("CAP AEPE");
+    if (r["CAP AEPE"] === "En cours") forts.push("CAP AEPE en cours");
+    if (r["Autres diplômes"]) forts.push(r["Autres diplômes"]);
+    if (r["Casier judiciaire"] && r["Casier judiciaire"].indexOf("Accepte") < 0) vigilance.push("Refuse de présenter son casier judiciaire");
+  });
+  return {forts:forts, vigilance:vigilance};
+}
+function besoinsRecrutement(){
+  var manques = {};
+  etat.demandes.filter(function(d){ return d.statut !== "Perdue" && !d.clientId; }).forEach(function(d){
+    var req = metiersRequis(d); if (!req) return;
+    var possibles = suggestions(d).filter(function(x){ return !x.bloque; });
+    var dansSecteur = possibles.filter(function(x){ return x.i.secteur === secteurDe(d.commune); });
+    if (!dansSecteur.length) {
+      var cle = POLE_DE_METIER[req[0]] + " · " + secteurDe(d.commune);
+      manques[cle] = manques[cle] || {metier:POLE_DE_METIER[req[0]], secteur:secteurDe(d.commune), demandes:[], aucun:!possibles.length};
+      manques[cle].demandes.push(d.nom);
+    }
+  });
+  return Object.keys(manques).map(function(k){ return manques[k]; });
+}
+function besoinsRecrutementHtml(){
+  var eff = ["Salarié","Sous-traitant"].map(function(t){ var n = etat.intervenants.filter(function(i){ return i.type === t; }).length; return {t:t, n:n, obj:OBJECTIF[t]}; });
+  var m = besoinsRecrutement();
+  var enCours = etat.candidats.filter(function(c){ return c.etape !== "Recrutée" && c.etape !== "Non retenue"; });
+  return '<div class="deux-col" style="margin-bottom:18px"><section class="panneau"><h2>Qui recruter en priorité</h2>' +
+    (m.length ? '<ul class="taches">' + m.map(function(x){
+      var cands = enCours.filter(function(c){ return c.metiers.some(function(mt){ return POLE_DE_METIER[mt] === x.metier; }); });
+      return '<li><span class="barre ' + (x.aucun ? 'critique' : 'attention') + '"></span><span class="txt"><strong>' + h(x.metier) + ', secteur ' + h(x.secteur) + '</strong><small>' + x.demandes.length + ' demande' + (x.demandes.length > 1 ? 's' : '') + ' sans intervenant sur place (' + h(x.demandes.join(", ")) + ') · ' + (cands.length ? cands.length + ' candidature' + (cands.length > 1 ? 's' : '') + ' en cours' : 'aucune candidature : publiez une annonce') + '</small></span></li>';
+    }).join("") + '</ul>' : '<p class="vide">Chaque demande en cours a un intervenant possible dans son secteur.</p>') +
+    '<p class="vide" style="margin-top:8px">Calculé à partir des demandes en cours et des intervenants disponibles.</p></section>' +
+    '<section class="panneau"><h2>Effectif cible du 1er mars</h2><div class="secteurs">' + eff.map(function(e){ return '<div class="secteur-ligne" style="grid-template-columns:110px minmax(0,1fr) 48px"><span>' + (e.t === "Salarié" ? "Salariés" : "Sous-traitants") + '</span><span class="piste"><i style="width:' + Math.min(100, Math.round(e.n / e.obj * 100)) + '%"></i></span><b>' + e.n + '/' + e.obj + '</b></div>'; }).join("") + '</div>' +
+    '<p class="vide" style="margin-top:12px">' + enCours.length + ' candidature' + (enCours.length > 1 ? 's' : '') + ' en cours. Annonces à publier : France Travail, Indeed, page « Nous rejoindre » du site.</p></section></div>';
+}
+function questionnaireHtml(c){
+  var q = c.questionnaire || {}, p = pointsCandidat(c);
+  var poles = Object.keys(q);
+  var sc = scoreCandidat(c);
+  return (sc.vide ? '' : '<section class="bloc"><h3>Score : ' + sc.total + ' sur 100</h3><div class="secteurs">' + sc.detail.map(function(x){ return '<div class="secteur-ligne" style="grid-template-columns:minmax(0,190px) minmax(0,1fr) 52px"><span>' + h(x.nom) + '</span><span class="piste"><i style="width:' + Math.round(x.pts / x.max * 100) + '%"></i></span><b>' + x.pts + '/' + x.max + '</b></div>'; }).join("") + '</div><p class="vide" style="margin-top:8px">Une aide au tri, pas une décision : l’entretien reste déterminant.</p></section>') +
+    '<section class="bloc"><h3>Réponses au questionnaire du site</h3>' +
+    (p.forts.length || p.vigilance.length ? '<div class="puces" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">' + p.forts.map(function(f){ return '<span class="puce ok">' + h(f) + '</span>'; }).join("") + p.vigilance.map(function(v){ return '<span class="puce attention">' + h(v) + '</span>'; }).join("") + '</div>' : '') +
+    (poles.length ? poles.map(function(pl){ return '<p style="margin:8px 0 4px;font-weight:600">' + h(pl) + '</p><dl class="fiche">' + Object.keys(q[pl]).map(function(k){ return '<dt>' + h(k) + '</dt><dd>' + h(q[pl][k]) + '</dd>'; }).join("") + '</dl>'; }).join("") : '<p class="vide">Aucun questionnaire reçu.</p>') + '</section>';
+}
+function entretienHtml(c){
+  if (c.etape === "Recrutée" || c.etape === "Non retenue") return '';
+  var v = c.entretien ? new Date(c.entretien + 4*H).toISOString().slice(0,16) : "";
+  return '<section class="bloc"><h3>Entretien</h3><div class="formulaire"><div class="champ"><label for="ent-date">Date et heure</label><input id="ent-date" type="datetime-local" data-entretien value="' + v + '"></div>' +
+    '<div class="champ"><label for="ent-lieu">Lieu</label><select id="ent-lieu" data-lieu-entretien><option value="">À préciser</option>' + ["Agence de Saint-Pierre","Visioconférence","Téléphone"].map(function(l){ return '<option' + (c.lieuEntretien === l ? ' selected' : '') + '>' + l + '</option>'; }).join("") + '</select></div></div>' +
+    (c.entretien ? '<p class="vide">Entretien ' + (c.entretien > Date.now() ? 'prévu le ' : 'passé, le ') + dateHeure(c.entretien) + '. Dans la version réelle, la convocation part par e-mail et SMS.</p>' : '') + '</section>';
+}
+function onboardingHtml(i){
+  var et = etapesEmbauche(i), reste = restantEmbauche(i);
+  return '<section class="bloc"><h3>Embauche : ' + (et.length - reste.length) + ' étape' + (et.length - reste.length > 1 ? 's' : '') + ' sur ' + et.length + '</h3>' +
+    (reste.some(function(e){ return e.critique; }) ? '<div class="encadre critique" style="margin-bottom:8px"><p>Aucune intervention avant d’avoir réglé : ' + h(reste.filter(function(e){ return e.critique; }).map(function(e){ return e.nom.split(" (")[0].toLowerCase(); }).join(", ")) + '.</p></div>' : '') +
+    '<div class="coches">' + et.map(function(e){ var f = i.onboarding[e.cle]; return '<label><input type="checkbox" data-onb="' + e.cle + '"' + (f ? ' checked' : '') + '><span>' + h(e.nom) + '<br><small style="color:var(--doux)">' + (f ? 'Fait le ' + jour(f) : h(e.quand)) + '</small></span></label>'; }).join("") + '</div>' +
+    '<p class="vide">Convention collective des entreprises de services à la personne (IDCC 3127).</p></section>';
+}
+
+/* ---------- Score des candidatures ---------- */
+var PTS_EXP = {"Plus de 3 ans":35,"1 à 3 ans":25,"Moins d’un an":10,"Aucune":0,"Enseignant ou formateur":35,"Cours particuliers réguliers":30,"Cours particuliers ponctuels":15};
+function scoreCandidat(c){
+  var q = c.questionnaire || {}, d = [];
+  var exp = 0, dip = 0, veh = null, ref = 0;
+  Object.keys(q).forEach(function(p){
+    var r = q[p];
+    if (PTS_EXP[r["Expérience"]] !== undefined) exp = Math.max(exp, PTS_EXP[r["Expérience"]]);
+    if (r["CAP AEPE"] === "Oui") dip += 20; else if (r["CAP AEPE"] === "En cours") dip += 12;
+    if (r["Autres diplômes"]) dip += 5 * r["Autres diplômes"].split(",").length;
+    if (r["Niveau d’études"]) dip += {"Master ou plus":20,"Licence (bac+3)":15,"Bac+2":10,"Bac":5}[r["Niveau d’études"]] || 0;
+    if (r["Démarches en ligne"] === "Très à l’aise") dip += 10;
+    if (r["Word et Excel"] === "Je maîtrise") dip += 5;
+    if (r["Matériel personnel"] === "Oui") dip += 10;
+    var v = {"Permis et véhicule":20,"Permis, sans véhicule":8,"Sans permis":0}[r["Déplacements"]];
+    if (v !== undefined) veh = Math.max(veh === null ? 0 : veh, v);
+    if (r["Références"] === "Oui") ref = 10;
+  });
+  dip = Math.min(dip, 20);
+  var besoins = besoinsRecrutement(), zone = 0, zoneTxt = "Aucun besoin dans ses zones";
+  var secteurs = c.zones.length ? c.zones : [secteurDe(c.commune)];
+  if (besoins.some(function(b){ return secteurs.indexOf(b.secteur) >= 0 && c.metiers.some(function(m){ return POLE_DE_METIER[m] === b.metier; }); })) { zone = 15; zoneTxt = "Répond à un besoin dans sa zone"; }
+  else if (secteurs.length) { zone = 5; zoneTxt = "Zone : " + secteurs.join(", "); }
+  d.push({nom:"Expérience", pts:exp, max:35}, {nom:"Diplômes et compétences", pts:dip, max:20}, {nom:"Véhicule", pts:veh || 0, max:20}, {nom:zoneTxt, pts:zone, max:15}, {nom:"Références", pts:ref, max:10});
+  var total = d.reduce(function(n, x){ return n + x.pts; }, 0);
+  return {total:total, detail:d, vide:!Object.keys(q).length};
+}
+function clsScore(n){ return n >= 70 ? "ok" : n >= 45 ? "attention" : "critique"; }
+
+/* ---------- Messages aux candidats ---------- */
+var MODELES = {
+  accuse:{nom:"Accusé de réception"},
+  convocation:{nom:"Convocation à l’entretien"},
+  refus:{nom:"Réponse négative"},
+  sap:{nom:"Déclaration SAP avec Mon Bureau 3.0"}
+};
+var messageOuvert = null;
+function texteModele(c, type){
+  var sig = "\n\n" + utilisatrice + ", Base Arrière\n06 93 00 60 73 · contact@basearriere.com";
+  var garde = c.metiers.indexOf("Garde d’enfants (plus de 3 ans)") >= 0;
+  if (type === "accuse") return "Bonjour " + c.prenom + ",\n\nMerci pour votre candidature chez Base Arrière (" + c.metiers.join(", ").toLowerCase() + "). Nous l’avons bien reçue et nous l’étudions avec attention.\n\nNous vous appelons dans les 7 jours pour un premier échange." + sig;
+  if (type === "convocation") return "Bonjour " + c.prenom + ",\n\nNous serions ravies de vous rencontrer. Votre entretien est prévu le " + (c.entretien ? dateHeure(c.entretien) : "[date à fixer]") + ({"Agence de Saint-Pierre":", à notre agence de Saint-Pierre","Visioconférence":", en visioconférence : le lien vous sera envoyé la veille","Téléphone":", par téléphone : nous vous appellerons"}[c.lieuEntretien] || "") + ".\n\nMerci de prévoir une pièce d’identité" + (garde ? ", vos diplômes et, pour la garde d’enfants, un extrait de casier judiciaire (bulletin n° 3) de moins de 3 mois" : " et vos diplômes éventuels") + ".\n\nSi ce créneau ne vous convient pas, répondez simplement à ce message." + sig;
+  if (type === "refus") return "Bonjour " + c.prenom + ",\n\nMerci pour l’intérêt que vous portez à Base Arrière et pour le temps consacré à votre candidature. Nous ne pouvons pas y donner une suite favorable pour le moment.\n\nNous conservons votre candidature 2 ans au plus, pour vous recontacter si un besoin correspond à votre profil. Vous pouvez demander sa suppression à tout moment en répondant à ce message.\n\nNous vous souhaitons une bonne continuation." + sig;
+  if (type === "sap") return "Bonjour " + c.prenom + ",\n\nPour intervenir avec Base Arrière en tant qu’indépendant(e), vous devez être déclaré(e) en services à la personne pour les activités que vous exercerez. La déclaration est gratuite et se fait en ligne sur le portail NOVA de l’État : vous pouvez la faire vous-même.\n\nSi vous souhaitez être accompagné(e), le cabinet Mon Bureau 3.0 propose de s’en charger pour vous. Mon Bureau 3.0 est une entreprise distincte de Base Arrière, dirigée par Manon, présidente de Base Arrière. Ce service est facultatif et payant [tarif] : le refuser n’a aucune incidence sur votre candidature.\n\nVous pouvez aussi choisir de nous rejoindre comme salarié(e) : dans ce cas, aucune déclaration n’est nécessaire." + sig;
+  return "";
+}
+function propositionSapPertinente(c){ return (c.souhait === "Indépendant" || c.souhait === "Les deux") && c.sap !== "Oui" && c.etape !== "Recrutée" && c.etape !== "Non retenue"; }
+function messagesHtml(c){
+  var envoyes = c.messages || [];
+  var choix = ["accuse","convocation","refus"].concat(propositionSapPertinente(c) || envoyes.some(function(m){ return m.type === "sap"; }) ? ["sap"] : []);
+  var apercu = messageOuvert && messageOuvert.id === c.id ? '<div class="champ" style="margin-top:10px"><label for="msg-texte">' + h(MODELES[messageOuvert.type].nom) + ' · à ' + h(c.email) + '</label><textarea id="msg-texte" style="min-height:230px">' + h(messageOuvert.texte) + '</textarea></div>' +
+    (messageOuvert.type === "convocation" && !c.entretien ? '<p class="erreur">Fixez d’abord la date de l’entretien ci-dessus.</p>' : '') +
+    '<div class="actions" style="margin-top:8px"><button class="btn btn-plein" data-action="envoyer-message"' + (messageOuvert.type === "convocation" && !c.entretien ? ' disabled' : '') + '>Envoyer</button><button class="btn" data-action="copier-message">Copier le texte</button><button class="btn" data-action="annuler-message">Annuler</button></div>' +
+    '<p class="vide">Dans la maquette, « Envoyer » enregistre l’envoi sans rien expédier. La version réelle enverra l’e-mail depuis contact@basearriere.com.</p>' : '';
+  return '<section class="bloc"><h3>Messages au candidat</h3>' +
+    (envoyes.length ? '<ul class="journal">' + envoyes.slice().reverse().map(function(m){ return '<li>' + h(MODELES[m.type].nom) + '<small>Envoyé par ' + h(m.par) + ' · ' + dateHeure(m.t) + '</small></li>'; }).join("") + '</ul>' : '<p class="vide">Aucun message envoyé.</p>') +
+    '<div class="actions">' + choix.map(function(t){ return '<button class="btn" data-modele="' + t + '">' + h(MODELES[t].nom) + '</button>'; }).join("") + '</div>' + apercu + '</section>';
+}
 
 /* ---------- Analyse du besoin et suggestion d'intervenants ---------- */
 var JOURS = ["Lun","Mar","Mer","Jeu","Ven","Sam"];
@@ -469,6 +626,10 @@ function vueTableau(){
   retard.forEach(function(d){ taches.push({n:"critique", txt:"Rappeler " + d.nom + " (" + court(d.service) + ", " + d.commune + ")", sous:"Délai de 24 h ouvrées dépassé depuis " + relatif(echeance(d.recu)).replace("il y a ",""), ouvrir:"demandes:" + d.id}); });
   urg.filter(function(d){ return !enRetard(d); }).forEach(function(d){ taches.push({n:"attention", txt:"Demande urgente : " + d.nom, sous:court(d.service) + " · " + d.commune, ouvrir:"demandes:" + d.id}); });
   aVal.forEach(function(c){ taches.push({n:"attention", txt:"Valider le recrutement de " + c.prenom + " " + c.nom, sous:"Votre accord est requis (article 17 des statuts)", ouvrir:"candidats:" + c.id}); });
+  etat.intervenants.filter(function(i){ return i.type === "Salarié"; }).forEach(function(i){ var r = restantEmbauche(i); if (r.length) taches.push({n: r.some(function(e){ return e.critique; }) ? "critique" : "attention", txt:"Embauche de " + i.nom + " : " + r.length + " étape" + (r.length > 1 ? "s" : "") + " restante" + (r.length > 1 ? "s" : ""), sous:r.map(function(e){ return e.nom.split(" (")[0]; }).join(", "), ouvrir:"intervenants:" + i.id}); });
+  etat.candidats.filter(function(c){ return !(c.messages || []).some(function(m){ return m.type === "accuse"; }) && c.etape === "Reçue"; }).forEach(function(c){ taches.push({n:"", txt:"Accuser réception de la candidature de " + c.prenom + " " + c.nom, sous:"Reçue " + relatif(c.recu), ouvrir:"candidats:" + c.id}); });
+  etat.candidats.filter(function(c){ return propositionSapPertinente(c) && !(c.messages || []).some(function(m){ return m.type === "sap"; }); }).forEach(function(c){ taches.push({n:"", txt:"Proposer la déclaration SAP à " + c.prenom + " " + c.nom, sous:"Souhaite être indépendant(e) · déclaration : " + c.sap.toLowerCase(), ouvrir:"candidats:" + c.id}); });
+  etat.candidats.filter(function(c){ return c.entretien && c.entretien > Date.now() && c.etape !== "Recrutée" && c.etape !== "Non retenue"; }).forEach(function(c){ taches.push({n:"", txt:"Entretien avec " + c.prenom + " " + c.nom, sous:dateHeure(c.entretien) + (c.lieuEntretien ? " · " + c.lieuEntretien : ""), ouvrir:"candidats:" + c.id}); });
   etat.intervenants.forEach(function(i){ alertesInterv(i).forEach(function(e){ taches.push({n:e.cls, txt:e.nom + " : " + i.nom, sous:e.txt + (e.bloquant ? ". Aucune mission possible tant que ce n’est pas réglé." : "."), ouvrir:"intervenants:" + i.id}); }); });
   etat.demandes.filter(function(d){ return d.affectation && d.affectation.statut === "Proposée"; }).forEach(function(d){ var iv = trouve("intervenants", d.affectation.intervenantId); taches.push({n:"", txt:"Relancer " + (iv ? iv.nom : "le sous-traitant") + " : mission pour " + d.nom, sous:"Proposée " + relatif(d.affectation.t), ouvrir:"demandes:" + d.id}); });
   etat.demandes.filter(function(d){ var kc = d.clientId && trouve("clients", d.clientId); return (d.statut === "Devis envoyé" || d.statut === "Signée") && !(kc && kc.intervenantId) && !(d.affectation && d.affectation.statut !== "Refusée"); }).forEach(function(d){ taches.push({n:d.statut === "Signée" ? "attention" : "", txt:"Trouver un intervenant pour " + d.nom, sous:court(d.service) + " · " + d.commune + (manquesBesoin(d).length ? " · besoin à compléter" : ""), ouvrir:"demandes:" + d.id}); });
@@ -529,15 +690,17 @@ function carteDemande(d){
 
 function vueCandidats(){
   var liste = etat.candidats.filter(function(c){ return (filtreSecteur === "Tous" || secteurDe(c.commune) === filtreSecteur) && filtreTexte(c, ["nom","prenom","commune"]); });
-  return '<div class="entete-vue"><div><h1>Candidatures</h1><p>Du formulaire « Nous rejoindre » jusqu’au recrutement. Chaque embauche ou sous-traitance demande l’accord écrit de Manon et de Charlotte (article 17 des statuts).</p></div></div>' + barreFiltres() +
+  return '<div class="entete-vue"><div><h1>Candidatures</h1><p>Du formulaire « Nous rejoindre » jusqu’au recrutement. Chaque embauche ou sous-traitance demande l’accord écrit de Manon et de Charlotte (article 17 des statuts).</p></div></div>' + besoinsRecrutementHtml() + barreFiltres() +
     '<div class="colonnes-boite"><div class="colonnes">' + ETAPES_CAND.map(function(s){
-      var col = liste.filter(function(c){ return c.etape === s; });
+      var col = liste.filter(function(c){ return c.etape === s; }).sort(function(a, b){ return scoreCandidat(b).total - scoreCandidat(a).total; });
       return '<section class="colonne"><h3><span>' + s + '</span><span>' + col.length + '</span></h3>' + (col.length ? col.map(carteCandidat).join("") : '<p class="vide">Personne</p>') + '</section>';
     }).join("") + '</div></div>';
 }
 function carteCandidat(c){
-  var o = orientation(c), p = [];
+  var o = orientation(c), p = [], sc = scoreCandidat(c);
+  if (!sc.vide && c.etape !== "Recrutée" && c.etape !== "Non retenue") p.push('<span class="puce ' + clsScore(sc.total) + '">Score ' + sc.total + '/100</span>');
   p.push('<span class="puce">Souhaite : ' + h(c.souhait) + '</span>');
+  if (propositionSapPertinente(c) && !(c.messages || []).some(function(m){ return m.type === "sap"; })) p.push('<span class="puce or">Sans déclaration SAP</span>');
   if (c.souhait !== "Salariée" && c.souhait !== "Salarié" && (o.bloquants.length || o.alertes.length)) p.push('<span class="puce attention">Statut à revoir</span>');
   if (aValiderPar(c, utilisatrice)) p.push('<span class="puce critique">Votre validation</span>');
   return '<button class="carte" data-ouvrir="candidats:' + c.id + '"><b>' + h(c.prenom + " " + c.nom) + '</b><span class="meta">' + h(c.metiers.join(", ")) + '</span><span class="meta">' + h(c.commune) + ' · ' + relatif(c.recu) + '</span><span class="puces">' + p.join("") + '</span></button>';
@@ -693,7 +856,9 @@ function ficheCandidat(c){
     '<div class="actions"><button class="btn btn-terre" data-action="recruter"' + (peutRecruter ? '' : ' disabled') + '>Recruter</button><button class="btn" data-action="refuser">Ne pas retenir</button></div>';
   return tiroir(c.prenom + " " + c.nom, h(c.metiers.join(", ")) + ' · ' + h(c.commune) + ' · reçue ' + relatif(c.recu),
     (finie ? '' : '<section class="bloc"><h3>Étape</h3><div class="etapes">' + etapes.map(function(s){ return '<button data-etape="' + s + '" aria-pressed="' + (c.etape === s) + '">' + s + '</button>'; }).join("") + '</div></section>') +
-    fin + orient + verifs + contrat + valid +
+    fin + orient +
+    (propositionSapPertinente(c) ? '<div class="encadre"><p><strong>Pas encore déclaré(e) en SAP.</strong> Vous pouvez lui indiquer la démarche gratuite sur NOVA et proposer l’accompagnement de Mon Bureau 3.0, avec le message « Déclaration SAP » plus bas.</p></div>' : '') +
+    questionnaireHtml(c) + entretienHtml(c) + messagesHtml(c) + verifs + contrat + valid +
     '<section class="bloc"><h3>Candidature</h3><dl class="fiche"><dt>Téléphone</dt><dd>' + copieHtml(c.tel) + '</dd><dt>E-mail</dt><dd>' + copieHtml(c.email) + '</dd><dt>Disponibilités</dt><dd>' + h(c.dispos.join(", ") || "Non précisées") + '</dd><dt>Zones</dt><dd>' + h(c.zones.join(", ") || "Non précisées") + '</dd><dt>CV</dt><dd>cv-' + h(norm(c.nom).replace(/ /g,"-")) + '.pdf <span class="puce">fictif</span></dd></dl></section>' +
     journalHtml(c));
 }
@@ -732,7 +897,7 @@ function dossierST(i){
 function ficheIntervenant(i){
   var clients = etat.clients.filter(function(k){ return k.intervenantId === i.id; });
   var docs = i.type === "Sous-traitant" ? dossierST(i) :
-    '<section class="bloc"><h3>Contrat</h3><dl class="fiche"><dt>Durée hebdo</dt><dd>' + i.heures + ' heures</dd><dt>Paie</dt><dd>Export mensuel vers le logiciel SAP ou l’expert-comptable</dd></dl></section>';
+    onboardingHtml(i) + '<section class="bloc"><h3>Contrat</h3><dl class="fiche"><dt>Durée hebdo</dt><dd>' + i.heures + ' heures</dd><dt>Paie</dt><dd>Export mensuel vers le logiciel SAP ou l’expert-comptable</dd></dl></section>';
   return tiroir(i.nom, (i.type === "Salarié" ? "Salarié(e)" : "Sous-traitant(e)") + ' · secteur ' + h(i.secteur),
     (i.type === "Sous-traitant" ? '<div class="encadre"><p>Missions proposées, jamais imposées. Pas de planning, pas de pointage : le sous-traitant organise son travail, utilise son matériel et vous facture.</p></div>' : '') +
     '<section class="bloc"><h3>Fiche</h3><dl class="fiche"><dt>Métiers</dt><dd>' + h(i.metiers.join(", ")) + '</dd>' + (i.nsap ? '<dt>N° SAP</dt><dd>' + h(i.nsap) + '</dd>' : '') + '<dt>Depuis le</dt><dd>' + jour(i.depuis) + '</dd><dt>Clients suivis</dt><dd>' + (clients.length ? h(clients.map(function(k){ return k.nom; }).join(", ")) : "Aucun pour l’instant") + '</dd></dl></section>' +
@@ -822,6 +987,7 @@ document.addEventListener("click", function(e){
     maj(iv2.type === "Salarié" ? iv2.nom + " est affecté(e) à cette demande." : "Mission proposée à " + iv2.nom + ". En attente de sa réponse.");
     return;
   }
+  if (t.dataset.modele && ouvert) { var cm = trouve("candidats", ouvert.id); if (!cm) return; messageOuvert = {id:cm.id, type:t.dataset.modele, texte:texteModele(cm, t.dataset.modele)}; rendreTiroir(); var ta = $("#msg-texte"); if (ta) ta.scrollIntoView({block:"center"}); return; }
   if (t.dataset.secteur) { filtreSecteur = t.dataset.secteur; rendre(); return; }
   if (t.dataset.onglet) { ongletInterv = t.dataset.onglet; rendre(); return; }
   if (t.dataset.desinscrire !== undefined) { var x = etat.inscrits[+t.dataset.desinscrire]; x.actif = false; x.desinscritLe = Date.now(); maj("Adresse désinscrite. Elle ne sera plus jamais exportée."); return; }
@@ -835,6 +1001,19 @@ document.addEventListener("click", function(e){
   if (t.dataset.etape && o) { var av = o.etape; if (av === t.dataset.etape) return; o.etape = t.dataset.etape; ajouterNote(o, "Étape : " + av + " → " + o.etape + "."); maj("Étape mise à jour : " + o.etape); return; }
   var a = t.dataset.action;
   if (!a) return;
+  if (a === "annuler-message") { messageOuvert = null; rendreTiroir(); return; }
+  if (a === "copier-message") { var tx = $("#msg-texte") ? $("#msg-texte").value : ""; try { navigator.clipboard.writeText(tx).then(function(){ toast("Texte copié."); }, function(){ toast("Copie refusée par le navigateur."); }); } catch(x){ toast("Copie refusée par le navigateur."); } return; }
+  if (a === "envoyer-message" && o && messageOuvert) {
+    var typ = messageOuvert.type;
+    o.messages = o.messages || []; o.messages.push({type:typ, t:Date.now(), par:utilisatrice});
+    ajouterNote(o, MODELES[typ].nom + " envoyé(e) à " + o.email + ".");
+    o.dernierContact = Date.now();
+    if (typ === "refus" && o.etape !== "Non retenue") o.etape = "Non retenue";
+    if (typ === "accuse" && o.etape === "Reçue") o.etape = "Premier appel";
+    messageOuvert = null;
+    maj(typ === "refus" ? "Réponse envoyée. Candidature classée, suppression prévue dans 2 ans." : MODELES[typ].nom + " envoyé(e).");
+    return;
+  }
   if (a === "nouvelle-demande") { ouvert = {type:"nouvelle"}; rendreTiroir(); return; }
   if (a === "copier-inscrits") {
     var liste = etat.inscrits.filter(function(x){ return x.actif; }).map(function(x){ return x.email; }).join("\n");
@@ -862,9 +1041,9 @@ document.addEventListener("click", function(e){
     o.etape = "Recrutée"; o.dernierContact = Date.now(); ajouterNote(o, "Recruté(e) comme " + o.contrat.toLowerCase() + ".");
     var sect = o.zones[0] || secteurDe(o.commune);
     var st = o.contrat === "Sous-traitant" ? {recepisse:!!o.nsap, activites:[], contrat:null, rcExp:null, vigExp:null, caHT:0, tva:"8,5 %", tarifHT:20, prixClientTTC:30} : null;
-    var nouvel = {id:id("i"), nom:o.prenom + " " + o.nom, type:o.contrat, metiers:o.metiers.slice(), secteur:sect, heures:o.contrat === "Salarié" ? 20 : null, dispos:o.dispos.slice(), vehicule:true, nsap:o.nsap, depuis:Date.now(), st:st};
+    var nouvel = {id:id("i"), nom:o.prenom + " " + o.nom, type:o.contrat, metiers:o.metiers.slice(), secteur:sect, heures:o.contrat === "Salarié" ? 20 : null, dispos:o.dispos.slice(), vehicule:true, nsap:o.nsap, depuis:Date.now(), st:st, onboarding: st ? null : (o.verifs.casier ? {casier:Date.now()} : {})};
     etat.intervenants.push(nouvel); ongletInterv = o.contrat;
-    maj(st ? "Fiche créée pour " + nouvel.nom + ". Dossier de sous-traitance à compléter avant toute mission." : "Fiche intervenant créée pour " + nouvel.nom + ".");
+    maj(st ? "Fiche créée pour " + nouvel.nom + ". Dossier de sous-traitance à compléter avant toute mission." : "Fiche créée pour " + nouvel.nom + ". Suivez les " + restantEmbauche(nouvel).length + " étapes d’embauche, DPAE en premier.");
     return;
   }
   if (a === "refuser" && o) {
@@ -895,6 +1074,9 @@ document.addEventListener("change", function(e){
     maj(eu ? "Contrat modifié : les accords de la direction sont à redonner." : "Type de contrat : " + o.contrat);
     return;
   }
+  if (t.dataset.onb && o.onboarding) { o.onboarding[t.dataset.onb] = t.checked ? Date.now() : null; maj(t.checked ? "Étape d’embauche validée." : "Étape décochée."); return; }
+  if (t.hasAttribute("data-entretien")) { o.entretien = t.value ? new Date(t.value + ":00+04:00").getTime() : null; if (o.entretien) ajouterNote(o, "Entretien fixé le " + dateHeure(o.entretien) + "."); if (o.entretien && (o.etape === "Reçue" || o.etape === "Premier appel")) o.etape = "Entretien"; maj(o.entretien ? "Entretien enregistré." : "Entretien retiré."); return; }
+  if (t.hasAttribute("data-lieu-entretien")) { o.lieuEntretien = t.value; maj(); return; }
   if (t.dataset.st && o.st) {
     var cle = t.dataset.st;
     if (t.type === "checkbox") o.st[cle] = t.checked;
@@ -914,6 +1096,7 @@ document.addEventListener("change", function(e){
 });
 document.addEventListener("input", function(e){
   if (e.target.id === "recherche") { recherche = e.target.value; rendre(); }
+  if (e.target.id === "msg-texte" && messageOuvert) messageOuvert.texte = e.target.value;
 });
 document.addEventListener("submit", function(e){
   e.preventDefault();
@@ -951,7 +1134,7 @@ $("#reinit").addEventListener("click", function(e){
   etat = graine(); ouvert = null; filtreSecteur = "Tous"; recherche = ""; b.dataset.confirme = ""; b.textContent = "Réinitialiser la démo"; b.classList.remove("confirmer");
   maj("Démo réinitialisée avec les données fictives de départ.");
 });
-window.addEventListener("hashchange", function(){ ouvert = null; recherche = ""; rendre(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", function(){ ouvert = null; messageOuvert = null; recherche = ""; rendre(); window.scrollTo(0,0); });
 rendre();
 })();
 </script>
