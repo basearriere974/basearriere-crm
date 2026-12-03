@@ -834,6 +834,26 @@ function ideesCRM(){
   if (etat.demandes.some(function(d){ return d.famille; })) idees.push({theme:"Familles en uniforme", reseaux:["Facebook"], objectif:"Expliquer qu’une mission de plus de 8 jours peut ouvrir droit à la compensation de l’absence", pourquoi:etat.demandes.filter(function(d){ return d.famille; }).length + " demandes de familles en uniforme"});
   return idees;
 }
+var REPONSES = [
+  {id:"menage", titre:"Ménage et repassage", texte:"Bonjour [prénom], nous ouvrons Base Arrière le 1er mars : ménage et repassage à domicile, avec une intervenante régulière recrutée et suivie par nous, remplacée en cas d’absence. Nos services ouvrent droit à 50 % de crédit d’impôt, dans les conditions prévues par la loi. Si votre besoin est toujours d’actualité en mars, laissez votre e-mail sur basearriere.com : nous vous recontactons dès l’ouverture."},
+  {id:"enfants", titre:"Garde d’enfants et sortie d’école", texte:"Bonjour [prénom], à partir du 1er mars, Base Arrière assure la garde des enfants de plus de 3 ans et les sorties d’école, avec des intervenantes dont nous vérifions les références et le casier judiciaire. Vous pouvez laisser votre e-mail sur basearriere.com : nous vous prévenons dès l’ouverture pour en parler ensemble."},
+  {id:"bureau", titre:"Soutien scolaire, papiers et informatique", texte:"Bonjour [prénom], Base Arrière ouvre le 1er mars : soutien scolaire à domicile, aide pour les démarches en ligne (CAF, impôts, carte grise…) et assistance informatique. Ces services ouvrent droit à 50 % de crédit d’impôt, dans les conditions prévues par la loi. Inscrivez-vous sur basearriere.com pour être prévenu(e) de l’ouverture."},
+  {id:"terrain", titre:"Jardinage et petit bricolage", texte:"Bonjour [prénom], Base Arrière propose dès le 1er mars le petit jardinage, le débroussaillage et le petit bricolage à domicile, partout dans l’île. Laissez votre e-mail sur basearriere.com pour être recontacté(e) à l’ouverture."},
+  {id:"uniforme", titre:"Famille de militaire ou de gendarme", texte:"Bonjour [prénom], nous sommes nous-mêmes femmes de militaires, et c’est pour ça que nous avons créé Base Arrière : ménage, enfants, papiers, pendant les missions et les mutations. Selon votre situation, l’action sociale des armées peut rembourser une partie de nos prestations, par exemple avec la compensation de l’absence. Nous ouvrons le 1er mars : tout est expliqué sur basearriere.com/familles-militaires"}
+];
+function reponsesHtml(){
+  var claudeOk = claudeEtat === "pret";
+  return '<section class="panneau" style="margin-bottom:18px"><h2>Réponses types pour les groupes Facebook</h2>' +
+    '<p class="vide" style="margin-bottom:10px">À utiliser avant l’ouverture. Lisez le règlement du groupe, personnalisez la première phrase, 3 ou 4 réponses par jour et par groupe au plus, en commentaire.</p>' +
+    '<div class="cartes-liste">' + REPONSES.map(function(r){ return '<div class="carte" style="cursor:default"><b>' + h(r.titre) + '</b><span class="meta" style="color:var(--encre)">' + h(r.texte) + '</span><span class="actions"><button class="btn" type="button" data-copier="' + h(r.texte) + '">Copier</button></span></div>'; }).join("") + '</div>' +
+    '<form data-perso style="margin-top:16px" class="formulaire">' +
+      '<div class="champ large"><label for="perso-demande">Collez la publication Facebook à laquelle vous répondez</label><textarea id="perso-demande" placeholder="Ex. : Bonjour, je cherche quelqu’un pour récupérer mes 2 enfants à l’école à Saint-Paul, lundi et jeudi…"></textarea><span class="vide">Retirez les numéros de téléphone et les noms de famille avant de coller.</span></div>' +
+      '<div class="champ"><label for="perso-modele">Réponse type</label><select id="perso-modele"><option value="">Choisie par Claude</option>' + REPONSES.map(function(r){ return '<option value="' + r.id + '">' + h(r.titre) + '</option>'; }).join("") + '</select></div>' +
+      '<div class="champ" style="align-self:end"><button class="btn btn-plein" type="submit"' + (claudeOk ? '' : ' disabled') + '>Personnaliser avec Claude</button></div>' +
+      '<div class="champ large"><label for="perso-r">Réponse à copier</label><textarea id="perso-r" style="min-height:120px" placeholder="' + (claudeOk ? 'La réponse personnalisée apparaîtra ici.' : claudeEtat === "attente" ? 'Connexion à Claude…' : 'Claude n’est disponible que dans l’application Claude, une fois autorisé. Vous pouvez copier les réponses types ci-dessus.') + '"></textarea><p class="erreur" id="perso-erreur"></p></div>' +
+      '<div class="large actions"><button class="btn" type="button" data-action="copier-perso">Copier la réponse</button></div>' +
+    '</form></section>';
+}
 function vueCommunication(){
   var posts = (etat.posts || []).slice().sort(function(a, b){ return a.t - b.t; });
   var parMois = {};
@@ -841,6 +861,7 @@ function vueCommunication(){
   var idees = ideesCRM();
   return '<div class="entete-vue"><div><h1>Communication</h1><p>Le calendrier de vos publications sur Instagram, Facebook et LinkedIn, jusqu’à l’ouverture du 1er mars et au-delà. Claude rédige, vous validez, vous publiez.</p></div><button class="btn btn-plein" data-action="nouveau-post">Nouvelle publication</button></div>' +
     '<div class="chiffres">' + STATUTS_POST.filter(function(st){ return st !== "Validé"; }).map(function(st){ var nb = posts.filter(function(p){ return p.statut === st; }).length; return '<div class="chiffre"><span class="val">' + nb + '</span><span class="lib">' + st + (nb > 1 && st !== "Rédigé" && st !== "Programmé" && st !== "Publié" ? 's' : '') + '</span></div>'; }).join("") + '</div>' +
+    reponsesHtml() +
     '<section class="panneau" style="margin-bottom:18px"><h2>Idées tirées de vos dossiers</h2><ul class="taches">' + idees.map(function(x, n){ return '<li><span class="barre attention"></span><span class="txt"><strong>' + h(x.objectif) + '</strong><small>' + h(x.theme) + ' · ' + h(x.reseaux.join(", ")) + ' · ' + h(x.pourquoi) + '</small></span><button class="btn" data-idee="' + n + '">Ajouter au calendrier</button></li>'; }).join("") + '</ul></section>' +
     Object.keys(parMois).map(function(m){ return '<h2 style="font-size:1.3rem;margin:18px 0 10px">' + h(m) + '</h2><div class="cartes-liste">' + parMois[m].map(function(p){
       var cls = p.statut === "Publié" ? "ok" : p.statut === "Idée" ? "" : "attention";
@@ -1207,6 +1228,7 @@ document.addEventListener("click", function(e){
     etat.posts = etat.posts.filter(function(x){ return x.id !== o.id; }); ouvert = null; maj("Publication supprimée."); return;
   }
   if (a === "copier-post" && o) { try { navigator.clipboard.writeText(o.texte).then(function(){ toast("Texte copié. Collez-le dans Meta Business Suite ou LinkedIn."); }, function(){ toast("Copie refusée par le navigateur."); }); } catch(x){ toast("Copie refusée par le navigateur."); } return; }
+  if (a === "copier-perso") { var rp = $("#perso-r") ? $("#perso-r").value.trim() : ""; if (!rp) { toast("Aucune réponse à copier."); return; } try { navigator.clipboard.writeText(rp).then(function(){ toast("Réponse copiée. Collez-la en commentaire sur Facebook."); }, function(){ toast("Copie refusée par le navigateur."); }); } catch(x){ toast("Copie refusée par le navigateur."); } return; }
   if (a === "stop-claude") { if (ctlClaude) ctlClaude.abort(); return; }
   if (a === "rediger-claude" && o && claudeSample) {
     var post = o, zone = $("#po-texte"), err = $("#claude-erreur"), stop = $("#stop-claude");
@@ -1333,6 +1355,21 @@ document.addEventListener("input", function(e){
 document.addEventListener("submit", function(e){
   e.preventDefault();
   var f = e.target;
+  if (f.hasAttribute("data-perso")) {
+    var dem = $("#perso-demande").value.trim(), outp = $("#perso-r"), errp = $("#perso-erreur"), btp = f.querySelector("button[type=submit]");
+    if (!dem) { errp.textContent = "Collez d’abord la publication à laquelle vous répondez."; return; }
+    if (!claudeSample) return;
+    errp.textContent = ""; btp.disabled = true; outp.value = "Claude rédige…";
+    var mid = $("#perso-modele").value;
+    var modeles = mid ? REPONSES.filter(function(r){ return r.id === mid; }) : REPONSES;
+    var consigneP = "Tu aides Base Arrière à répondre en commentaire à une publication dans un groupe Facebook local.\n\n" + CHARTE +
+      "\n\nRéponses types validées par la direction :\n" + modeles.map(function(r){ return "- " + r.titre + " : " + r.texte; }).join("\n") +
+      "\n\nPublication à laquelle répondre :\n\"\"\"\n" + dem.slice(0, 3000) + "\n\"\"\"\n\n" +
+      "Écris UNE réponse en commentaire : " + (mid ? "pars de la réponse type ci-dessus" : "choisis la réponse type la plus adaptée") + ", remplace [prénom] par le prénom de l’auteur s’il apparaît (jamais de nom de famille, sinon commence par « Bonjour, »), et personnalise la première phrase avec un détail concret de la demande (commune, enfants, horaires…). Garde les mêmes informations que la réponse type, n’ajoute aucun prix ni aucune promesse, 500 caractères au plus. Si la publication n’est pas une demande de service à domicile à La Réunion, réponds seulement : « Cette publication ne semble pas être une demande de service à domicile. » Réponds uniquement avec le texte du commentaire.";
+    var ctlP = new AbortController();
+    claudeSample(consigneP, {signal:ctlP.signal, cache:false, modelTier:"quick", onText:function(u){ outp.value = u.text; }}).then(function(r){ outp.value = r.text.trim(); btp.disabled = false; }, function(e){ outp.value = (e && e.text) || ""; errp.textContent = messageErreurClaude(e); btp.disabled = false; });
+    return;
+  }
   if (f.hasAttribute("data-assistant")) {
     var q = $("#assistant-q").value.trim(), out = $("#assistant-r"), bt = f.querySelector("button");
     if (!q || !claudeSample) return;
