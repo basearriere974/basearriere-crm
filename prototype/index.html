@@ -1,3 +1,4 @@
+
 <title>Base Arrière CRM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -117,6 +118,7 @@ td{padding:10px 14px;border-bottom:1px solid var(--filet);vertical-align:middle}
 tr:last-child td{border-bottom:0}
 td.num{font-variant-numeric:tabular-nums}
 .ligne-cliquable{cursor:pointer}
+.prev td.num,.prev th.num{text-align:right;white-space:nowrap}
 .ligne-cliquable:hover td{background:var(--surface-2)}
 .onglets{display:flex;gap:6px;margin-bottom:14px}
 /* Tiroir */
@@ -631,7 +633,8 @@ var VUES = [
   {id:"clients", nom:"Clients"},
   {id:"facturation", nom:"Facturation"},
   {id:"communication", nom:"Communication"},
-  {id:"attente", nom:"Liste d’attente"}
+  {id:"attente", nom:"Liste d’attente"},
+  {id:"previsionnel", nom:"PRÉVISIONNEL"}
 ];
 function vueCourante(){ var v = location.hash.slice(1); return VUES.some(function(x){ return x.id === v; }) ? v : "tableau"; }
 function rendreNav(){
@@ -1150,11 +1153,184 @@ function formulaireDemande(){
     '</form>');
 }
 
+/* ---------- Prévisionnel 2027-2029 ---------- */
+/* Hypothèses au 3 décembre 2026. Modèle : intervenants indépendants déclarés SAP qui facturent Base Arrière (sous-traitance), Base Arrière refacture le client. Les hypothèses sont gardées à part de la démo : « Réinitialiser la démo » ne les efface pas. */
+var CLE_PREV = "ba-crm-prev-v1";
+var MOIS_COURTS = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+var PREV_GROUPES = [
+  {titre:"Activité et prix", champs:[
+    ["ouverture","Mois d’ouverture en 2027 (1 à 12)",3,"mois","CRM : ouverture le 1er mars 2027. Les charges fixes courent dès janvier."],
+    ["pReg","Prix ménage régulier",32,"€ TTC / h","Grille proposée le 02/12/2026, non tranchée."],
+    ["pPon","Prix ménage ponctuel et missions",36,"€ TTC / h","Grille proposée le 02/12/2026, non tranchée."],
+    ["pGar","Prix garde des plus de 6 ans",31,"€ TTC / h","Grille proposée le 02/12/2026, non tranchée."],
+    ["mReg","Part des heures en ménage régulier",70,"%","Hypothèse : le régulier fait le volume."],
+    ["mPon","Part des heures en ponctuel",15,"%","Hypothèse."],
+    ["mGar","Part des heures en garde",15,"%","Le reste. La somme des trois doit faire 100 %."],
+    ["tva","TVA sur les services à la personne",2.1,"%","Taux réduit DOM, appliqué par 6 devis concurrents sur 7."],
+    ["h28","Heures facturées en 2028",3300,"h / an","Hypothèse : environ 275 h par mois (260 h en décembre 2027)."],
+    ["h29","Heures facturées en 2029",3900,"h / an","Hypothèse : environ 325 h par mois."],
+    ["hausse","Hausse annuelle des prix et des coûts",2,"%","Appliquée en 2028 et 2029."]
+  ]},
+  {titre:"Intervenants et rémunérations variables", champs:[
+    ["coutH","Prix payé à l’intervenant indépendant",20,"€ / h","À CONFIRMER. Chiffre provisoire : aucun tarif d’indépendant n’a encore été négocié. C’est la ligne qui décide de la marge."],
+    ["refac","Refacturations Mon Bureau 3.0 et Charlotte",8,"% du CA HT","Décision du 03/11/2026, partagées à égalité."]
+  ]},
+  {titre:"Charges fixes", champs:[
+    ["compta","Gestion comptable",100,"€ / mois","Chiffre de Manon, 02/12/2026 (remplace 300 €/mois)."],
+    ["tel","Ligne téléphonique",10,"€ / mois","Chiffre de Manon."],
+    ["claudeT","Claude Team, 2 places",45,"€ / mois","Chiffre retenu le 29/10/2026."],
+    ["ikd","Indemnités kilométriques des dirigeantes",600,"€ / mois","Chiffre de Manon (2 × 300 €). Premier poste de charges fixes."],
+    ["ass","Assurance RC pro, banque, logiciel de facturation",100,"€ / mois","Chiffre de Manon."],
+    ["prod","Produits et petit matériel",100,"€ / mois","Chiffre de Manon. Compté à partir de l’ouverture."],
+    ["pub","Communication et publicité",700,"€ / an","Plan de communication du 20/11/2026 (le chiffre de 500 €/mois du 29/10 n’est pas repris)."],
+    ["ovh","Site et messagerie OVH",60,"€ / an","Chiffre de Manon."],
+    ["fedesap","Adhésion FEDESAP (modèles de contrats)",390,"€ / an","Chiffre de Manon, 02/12/2026."],
+    ["media","Médiateur de la consommation",16,"€ / an","Cotisation seule. Chaque médiation ouverte est facturée en plus à l’entreprise."],
+    ["cfe","CFE à partir de 2028",300,"€ / an","Hypothèse. Pas de CFE l’année de création."]
+  ]},
+  {titre:"Démarrage et financement", champs:[
+    ["creation","Frais de constitution (statuts, pacte, formalités)",2650,"€","Prévisionnel du 19/11/2026 : 1 500 € de constitution, 800 € de pacte, 350 € de formalités."],
+    ["marque","Dépôt de la marque à l’INPI",410,"€","190 € + 4 classes × 40 € + 60 € Polynésie (décision du 01/12/2026)."],
+    ["capital","Capital social",1000,"€","Kbis du 30/11/2026."],
+    ["cc","Apports en compte courant (les deux associées)",4000,"€","2 000 € chacune (décision du 02/11/2026)."],
+    ["zfang","Abattement ZFANG sur le bénéfice",0,"%","Mis à 0 par prudence : éligibilité de l’activité à faire confirmer par FIDUCIAL."]
+  ]}
+];
+var HEURES_DEFAUT = [0,0,40,70,100,130,160,190,220,240,250,260];
+function prevDefaut(){
+  var p = {heures:HEURES_DEFAUT.slice()};
+  PREV_GROUPES.forEach(function(g){ g.champs.forEach(function(c){ p[c[0]] = c[2]; }); });
+  return p;
+}
+function chargerPrev(){
+  var p = prevDefaut();
+  try { var b = localStorage.getItem(CLE_PREV); if (b) { var e = JSON.parse(b); Object.keys(p).forEach(function(k){ if (e[k] !== undefined) p[k] = e[k]; }); } } catch(x){}
+  return p;
+}
+function sauverPrev(){ try { localStorage.setItem(CLE_PREV, JSON.stringify(prev)); } catch(x){} }
+var prev = chargerPrev();
+
+function calculPrev(p){
+  var ouv = Math.min(12, Math.max(1, Math.round(p.ouverture))) - 1;
+  var tva = 1 + p.tva / 100;
+  var mixOk = Math.abs(p.mReg + p.mPon + p.mGar - 100) < 0.01;
+  var prixHT = (p.pReg * p.mReg + p.pPon * p.mPon + p.pGar * p.mGar) / 100 / tva;
+  var margeH = prixHT - p.coutH;
+  var refacH = prixHT * p.refac / 100;
+  var contribH = margeH - refacH;
+  var mensuelFixe = p.compta + p.tel + p.claudeT + p.ikd + p.ass;
+  var annuelFixe = p.pub + p.ovh + p.fedesap + p.media;
+  /* 2027 mois par mois (exercice 1, frais de 2026 compris) */
+  var mois = [], treso = p.capital + p.cc - p.creation - p.marque, bas = treso, moisBas = -1;
+  var depart = treso, ca27 = 0, achats27 = 0, refac27 = 0, fixes27 = 0, h27 = 0;
+  var encPrec = 0, decPrec = 0;
+  for (var m = 0; m < 12; m++) {
+    var h = m >= ouv ? (Number(p.heures[m]) || 0) : 0;
+    var ca = h * prixHT, ach = h * p.coutH, rf = ca * p.refac / 100;
+    var fx = mensuelFixe + annuelFixe / 12 + (m >= ouv ? p.prod : 0);
+    /* Clients prélevés et intervenants payés le mois suivant ; la TVA à 2,1 % collectée est reversée, elle ne change pas la trésorerie. */
+    var entree = encPrec, sortie = decPrec + fx;
+    treso += entree - sortie;
+    if (treso < bas) { bas = treso; moisBas = m; }
+    mois.push({h:h, ca:ca, ach:ach, rf:rf, fx:fx, entree:entree, sortie:sortie, treso:treso});
+    encPrec = ca; decPrec = ach + rf;
+    ca27 += ca; achats27 += ach; refac27 += rf; fixes27 += fx; h27 += h;
+  }
+  var annees = [];
+  var deficit = 0;
+  [[2027, h27, 1], [2028, p.h28, 1 + p.hausse / 100], [2029, p.h29, Math.pow(1 + p.hausse / 100, 2)]].forEach(function(a, i){
+    var k = a[2], ca, ach, rf, fx, crea = 0;
+    if (i === 0) { ca = ca27; ach = achats27; rf = refac27; fx = fixes27; crea = p.creation + p.marque; }
+    else { ca = a[1] * prixHT * k; ach = a[1] * p.coutH * k; rf = ca * p.refac / 100; fx = (mensuelFixe * 12 + annuelFixe + p.prod * 12) * k + p.cfe; }
+    var marge = ca - ach;
+    var res = marge - rf - fx - crea;
+    var base = res > 0 ? res * (1 - p.zfang / 100) : res;
+    var imputable = Math.min(Math.max(base, 0), deficit);
+    var imposable = base > 0 ? base - imputable : 0;
+    deficit = deficit - imputable + (base < 0 ? -base : 0);
+    var is = Math.min(imposable, 42500) * 0.15 + Math.max(imposable - 42500, 0) * 0.25;
+    annees.push({an:a[0], h:a[1], ca:ca, ach:ach, marge:marge, rf:rf, fx:fx, crea:crea, res:res, is:is, net:res - is, seuil: contribH > 0 ? (fx + crea) / (contribH * k) : Infinity});
+  });
+  return {ouv:ouv, mixOk:mixOk, prixHT:prixHT, margeH:margeH, refacH:refacH, contribH:contribH, mois:mois, depart:depart, bas:bas, moisBas:moisBas, annees:annees};
+}
+function eur0(n){ return isFinite(n) ? new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n) : "—"; }
+function nb0(n){ return isFinite(n) ? new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(n) : "—"; }
+function eur2(n){ return new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n); }
+function signe(n){ return n < 0 ? ' style="color:var(--critique)"' : ''; }
+
+function vuePrevisionnel(){
+  var r = calculPrev(prev), a27 = r.annees[0];
+  var moinsVingt = (function(){ var q = JSON.parse(JSON.stringify(prev)); q.heures = q.heures.map(function(x){ return x * 0.8; }); return calculPrev(q); })();
+  var alertes = [];
+  if (!r.mixOk) alertes.push(["critique","La répartition des heures ne fait pas 100 % (" + nb0(prev.mReg + prev.mPon + prev.mGar) + " %). Corrigez-la dans les hypothèses : les prix moyens sont faux tant qu’elle n’est pas juste."]);
+  if (r.contribH <= 0) alertes.push(["critique","Chaque heure vendue fait perdre de l’argent : après l’intervenant et les refacturations, il reste " + eur2(r.contribH) + " par heure."]);
+  if (r.bas < 0) alertes.push(["critique","La trésorerie passe sous zéro : point bas de " + eur0(r.bas) + " en " + MOIS_COURTS[r.moisBas] + " 2027. Il faut au moins " + eur0(-r.bas) + " d’apport en plus, ou décaler les refacturations des associées tant que la trésorerie est tendue."]);
+  if (a27.res < 0) alertes.push(["attention","L’exercice 2027 est en perte de " + eur0(-a27.res) + ". Il faudrait " + nb0(a27.seuil) + " heures facturées sur l’année pour l’équilibrer, soit " + nb0(a27.seuil / Math.max(1, 12 - r.ouv)) + " h par mois d’ouverture."]);
+  alertes.push(["attention","Le prix payé aux intervenants (" + eur2(prev.coutH) + " / h) est provisoire. 1 € de plus par heure coûte " + eur0(a27.h) + " en 2027. Négociez-le avant de fixer votre grille de prix."]);
+  if (prev.ikd * 12 > 0.3 * (a27.fx)) alertes.push(["attention","Les indemnités kilométriques des dirigeantes (" + eur0(prev.ikd * 12) + " / an) pèsent " + nb0(prev.ikd * 12 / a27.fx * 100) + " % des charges fixes 2027. C’est le premier levier si l’année démarre lentement."]);
+  var chiffres =
+    '<div class="chiffres">' +
+      '<div class="chiffre"><span class="val">' + eur0(a27.ca) + '</span><span class="lib">CA HT 2027</span><span class="sous">' + nb0(a27.h) + ' h facturées, ouverture en ' + MOIS_COURTS[r.ouv] + '</span></div>' +
+      '<div class="chiffre' + (a27.res < 0 ? ' critique' : '') + '"><span class="val">' + eur0(a27.res) + '</span><span class="lib">Résultat 2027 avant impôt</span><span class="sous">Avec 20 % d’heures en moins : ' + eur0(moinsVingt.annees[0].res) + '</span></div>' +
+      '<div class="chiffre' + (r.bas < 0 ? ' critique' : '') + '"><span class="val">' + eur0(r.bas) + '</span><span class="lib">Point bas de trésorerie</span><span class="sous">' + (r.moisBas >= 0 ? MOIS_COURTS[r.moisBas] + ' 2027' : 'au départ') + ' · avec 20 % d’heures en moins : ' + eur0(moinsVingt.bas) + '</span></div>' +
+      '<div class="chiffre"><span class="val">' + eur2(r.contribH).replace(/\s?€/, "") + ' €</span><span class="lib">Gagné par heure vendue</span><span class="sous">après l’intervenant et les refacturations</span></div>' +
+    '</div>';
+  var lignes = [
+    ["Heures facturées", function(a){ return nb0(a.h); }],
+    ["Chiffre d’affaires HT", function(a){ return eur0(a.ca); }, true],
+    ["Achats aux intervenants", function(a){ return "− " + eur0(a.ach); }],
+    ["Marge brute", function(a){ return eur0(a.marge) + ' <small style="color:var(--doux)">' + (a.ca ? nb0(a.marge / a.ca * 100) : 0) + ' %</small>'; }, true],
+    ["Refacturations Mon Bureau 3.0 et Charlotte", function(a){ return "− " + eur0(a.rf); }],
+    ["Charges fixes", function(a){ return "− " + eur0(a.fx); }],
+    ["Frais de création et dépôt de marque", function(a){ return a.crea ? "− " + eur0(a.crea) : "—"; }],
+    ["Résultat avant impôt", function(a){ return '<b' + signe(a.res) + '>' + eur0(a.res) + '</b>'; }, true],
+    ["Impôt sur les sociétés", function(a){ return a.is ? "− " + eur0(a.is) : "—"; }],
+    ["Résultat net", function(a){ return '<b' + signe(a.net) + '>' + eur0(a.net) + '</b>'; }, true],
+    ["Seuil de rentabilité", function(a){ return nb0(a.seuil) + " h"; }]
+  ];
+  var cr = '<div class="table-boite prev"><table><thead><tr><th>Compte de résultat</th>' + r.annees.map(function(a){ return '<th class="num">' + a.an + (a.an === 2027 ? ' <small>(exercice 1)</small>' : '') + '</th>'; }).join("") + '</tr></thead><tbody>' +
+    lignes.map(function(l){ return '<tr' + (l[2] ? ' style="background:var(--surface-2)"' : '') + '><td>' + h(l[0]) + '</td>' + r.annees.map(function(a){ return '<td class="num">' + l[1](a) + '</td>'; }).join("") + '</tr>'; }).join("") +
+    '</tbody></table></div>';
+  var heure = '<div class="table-boite prev"><table><tbody>' +
+    '<tr><td>Prix moyen facturé au client</td><td class="num">' + eur2(r.prixHT) + ' HT</td></tr>' +
+    '<tr><td>Payé à l’intervenant</td><td class="num">− ' + eur2(prev.coutH) + '</td></tr>' +
+    '<tr><td>Marge brute</td><td class="num">' + eur2(r.margeH) + '</td></tr>' +
+    '<tr><td>Refacturations (' + nb0(prev.refac) + ' %)</td><td class="num">− ' + eur2(r.refacH) + '</td></tr>' +
+    '<tr style="background:var(--surface-2)"><td><b>Reste pour payer les charges fixes</b></td><td class="num"><b' + signe(r.contribH) + '>' + eur2(r.contribH) + '</b></td></tr>' +
+    '</tbody></table></div>';
+  var tr = '<div class="table-boite prev"><table><thead><tr><th>2027</th><th class="num">Heures</th><th class="num">CA HT</th><th class="num">Encaissé</th><th class="num">Décaissé</th><th class="num">Trésorerie fin de mois</th></tr></thead><tbody>' +
+    '<tr><td>Départ</td><td></td><td></td><td></td><td></td><td class="num"' + signe(r.depart) + '>' + eur0(r.depart) + '</td></tr>' +
+    r.mois.map(function(x, i){
+      var champ = i >= r.ouv ? '<input type="number" min="0" step="10" data-prev-h="' + i + '" value="' + (Number(prev.heures[i]) || 0) + '" aria-label="Heures facturées en ' + MOIS_COURTS[i] + '" style="width:76px;border:1px solid var(--filet);background:var(--surface);border-radius:7px;padding:4px 6px;text-align:right">' : '<span style="color:var(--doux)">fermé</span>';
+      return '<tr><td>' + MOIS_COURTS[i] + '</td><td class="num">' + champ + '</td><td class="num">' + eur0(x.ca) + '</td><td class="num">' + eur0(x.entree) + '</td><td class="num">' + eur0(x.sortie) + '</td><td class="num"' + signe(x.treso) + '>' + (i === r.moisBas ? '<b>' + eur0(x.treso) + '</b>' : eur0(x.treso)) + '</td></tr>';
+    }).join("") + '</tbody></table></div>' +
+    '<p class="vide" style="margin-top:6px">Départ = capital et comptes courants, moins les frais de création et la marque. Clients prélevés et intervenants payés le mois suivant. La TVA à 2,1 % est collectée puis reversée : elle est neutre ici. Les heures se modifient directement dans le tableau.</p>';
+  var hyp = PREV_GROUPES.map(function(g){
+    return '<section class="panneau" style="margin-bottom:14px"><h2>' + h(g.titre) + '</h2><div class="table-boite" style="border:0"><table><tbody>' +
+      g.champs.map(function(c){
+        var aConfirmer = c[4].indexOf("À CONFIRMER") === 0 || c[4].indexOf("non tranchée") >= 0;
+        return '<tr><td style="width:38%"><label for="prev-' + c[0] + '">' + h(c[1]) + '</label>' + (aConfirmer ? ' <span class="puce attention">à confirmer</span>' : '') + '</td>' +
+          '<td style="width:22%;white-space:nowrap"><input id="prev-' + c[0] + '" type="number" step="any" data-prev="' + c[0] + '" value="' + prev[c[0]] + '" style="width:100px;border:1px solid var(--filet);background:var(--surface);border-radius:7px;padding:5px 8px;text-align:right"> <small style="color:var(--doux)">' + h(c[3]) + '</small></td>' +
+          '<td style="color:var(--doux);font-size:.86rem">' + h(c[4]) + (prev[c[0]] !== c[2] ? ' <b style="color:var(--terre)">Modifié (départ : ' + c[2] + ').</b>' : '') + '</td></tr>';
+      }).join("") + '</tbody></table></div></section>';
+  }).join("");
+  return '<div class="entete-vue"><div><h1>Prévisionnel 2027-2029</h1><p>Modèle retenu le 24 novembre : intervenants indépendants déclarés SAP qui facturent Base Arrière, qui refacture le client. Toute hypothèse modifiée recalcule l’ensemble. Vos réglages restent dans votre navigateur.</p></div>' +
+    '<button class="btn" data-action="prev-reinit">Revenir aux hypothèses du 3 décembre</button></div>' +
+    chiffres +
+    (alertes.length ? '<div style="display:grid;gap:8px;margin-bottom:18px">' + alertes.map(function(x){ return '<div class="encadre ' + x[0] + '"><p>' + h(x[1]) + '</p></div>'; }).join("") + '</div>' : '') +
+    '<div class="deux-col" style="margin-bottom:18px"><section><h2 style="font-size:1.3rem;margin-bottom:10px">Compte de résultat</h2>' + cr + '</section>' +
+    '<section><h2 style="font-size:1.3rem;margin-bottom:10px">Ce que rapporte une heure</h2>' + heure +
+    '<p class="vide" style="margin-top:6px">L’impôt sur les sociétés est calculé à 15 % jusqu’à 42 500 € de bénéfice, 25 % au-delà, avec report des pertes. Le taux de 15 % suppose un capital entièrement libéré.</p></section></div>' +
+    '<h2 style="font-size:1.3rem;margin-bottom:10px">Trésorerie 2027 mois par mois</h2>' + tr +
+    '<h2 style="font-size:1.3rem;margin:22px 0 10px">Hypothèses</h2>' + hyp +
+    '<p class="vide">Hors prévisionnel, à prévoir si besoin : garantie financière pour l’avance immédiate du crédit d’impôt, coût de chaque médiation ouverte, frais d’opposition ou de déchéance de marque.</p>';
+}
+
 /* ---------- Rendu ---------- */
 function rendre(){
   rendreNav();
   var v = vueCourante();
-  var html = {tableau:vueTableau, demandes:vueDemandes, candidats:vueCandidats, intervenants:vueIntervenants, clients:vueClients, facturation:vueFacturation, communication:vueCommunication, attente:vueAttente}[v]();
+  var html = {tableau:vueTableau, demandes:vueDemandes, candidats:vueCandidats, intervenants:vueIntervenants, clients:vueClients, facturation:vueFacturation, communication:vueCommunication, attente:vueAttente, previsionnel:vuePrevisionnel}[v]();
   var foc = document.activeElement && document.activeElement.id === "recherche" ? document.activeElement.selectionStart : null;
   $("#vue").innerHTML = html;
   if (foc !== null && $("#recherche")) { var r = $("#recherche"); r.focus(); try { r.setSelectionRange(foc, foc); } catch(x){} }
@@ -1221,6 +1397,7 @@ document.addEventListener("click", function(e){
   }
   if (t.dataset.etape && o) { var av = o.etape; if (av === t.dataset.etape) return; o.etape = t.dataset.etape; ajouterNote(o, "Étape : " + av + " → " + o.etape + "."); maj("Étape mise à jour : " + o.etape); return; }
   var a = t.dataset.action;
+  if (a === "prev-reinit") { prev = prevDefaut(); sauverPrev(); rendre(); toast("Hypothèses du 3 décembre rétablies."); return; }
   if (!a) return;
   if (a === "nouveau-post") { var nv = {id:id("p"), t:Date.now() + 2*J, reseaux:["Instagram","Facebook"], theme:"Autre", statut:"Idée", objectif:"", texte:"", visuel:"", personne:false, droitImage:false}; etat.posts.push(nv); ouvert = {type:"posts", id:nv.id}; maj(); return; }
   if (a === "supprimer-post" && o) {
@@ -1303,6 +1480,8 @@ document.addEventListener("change", function(e){
   var t = e.target;
   var o = ouvert && ouvert.type !== "nouvelle" ? trouve(ouvert.type, ouvert.id) : null;
   if (t.id === "f-service") { majDemarches(); return; }
+  if (t.dataset.prev) { var vp = parseFloat(String(t.value).replace(",", ".")); if (isNaN(vp)) { rendre(); return; } prev[t.dataset.prev] = vp; sauverPrev(); rendre(); toast("Prévisionnel recalculé."); return; }
+  if (t.dataset.prevH !== undefined) { var vh = parseFloat(t.value); prev.heures[+t.dataset.prevH] = isNaN(vh) || vh < 0 ? 0 : vh; sauverPrev(); rendre(); toast("Heures de " + MOIS_COURTS[+t.dataset.prevH] + " mises à jour."); return; }
   if (!o) return;
   if (t.dataset.besoin) { var bb = besoinDe(o); bb[t.dataset.besoin] = t.type === "number" ? (t.value === "" ? "" : Number(t.value)) : t.value; maj(); return; }
   if (t.dataset.besoinBool) { besoinDe(o)[t.dataset.besoinBool] = t.checked; maj(); return; }
@@ -1424,3 +1603,4 @@ window.addEventListener("hashchange", function(){ ouvert = null; messageOuvert =
 rendre();
 })();
 </script>
+
