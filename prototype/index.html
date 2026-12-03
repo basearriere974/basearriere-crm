@@ -229,7 +229,7 @@ details.preuve summary{cursor:pointer;font-weight:500;color:var(--terre)}
 (function(){
 "use strict";
 var TZ = "Indian/Reunion";
-var CLE = "ba-crm-demo-v6";
+var CLE = "ba-crm-demo-v7";
 var H = 3600e3, J = 24 * H;
 
 /* ---------- Référentiels ---------- */
@@ -347,13 +347,24 @@ function graine(){
     fac("2026-0004","k1",debutMois(-1),13,debutMois(0),"Prélèvement programmé",debutMois(0) + 9*J,"i4")
   ];
   f[2].heuresOffertes = 1;
-  return {v:6, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins, factures:f};
+  var jourA = function(decalJours, heure){ var x = new Date(n + 4*H); return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate() + decalJours, heure || 18) - 4*H; };
+  var po = function(id, t, res, theme, statut, objectif, texte, visuel){ return {id:id, t:t, reseaux:res, theme:theme, statut:statut, objectif:objectif, texte:texte || "", visuel:visuel || "", personne:false, droitImage:false}; };
+  var posts = [
+    po("p1", jourA(-3), ["Instagram","Facebook"], "Coulisses", "Publié", "Présenter les fondatrices", "Manon et Charlotte, deux femmes de militaires, deux vies rythmées par les mutations. De ces déménagements est née Base Arrière : un seul contact pour tenir la maison quand vous ne pouvez pas être partout.\n\nOuverture le 1er mars à La Réunion. Inscrivez-vous sur basearriere.com pour être prévenu(e).\n\n#LaRéunion #974 #SaintPierre #ServicesÀDomicile", "Photo des deux fondatrices devant l’agence"),
+    po("p2", jourA(2), ["Instagram","Facebook","LinkedIn"], "Recrutement", "Rédigé", "Trouver des intervenants dans le Sud", "Base Arrière recrute dans le Sud de l’île : ménage, garde d’enfants, soutien scolaire, jardinage. Des familles régulières, des trajets regroupés par secteur, et toujours quelqu’un à appeler.\n\nCandidature en 5 minutes sur basearriere.com/nous-rejoindre\n\n#Emploi974 #Recrutement #SaintPierre #LeTampon", "Visuel aux couleurs du site : « On recrute »"),
+    po("p3", jourA(9), ["Facebook"], "Familles en uniforme", "Idée", "Faire connaître la compensation de l’absence", "", ""),
+    po("p4", jourA(16), ["Instagram","Facebook"], "Conseils", "Idée", "Expliquer le crédit d’impôt simplement", "", ""),
+    po("p5", jourA(30), ["LinkedIn"], "Coulisses", "Idée", "Pourquoi une entreprise de services à domicile pensée par des femmes de militaires", "", ""),
+    po("p6", Date.UTC(2027,1,15,18) - 4*H, ["Instagram","Facebook","LinkedIn"], "Lancement", "Idée", "Annoncer l’ouverture dans deux semaines", "", ""),
+    po("p7", Date.UTC(2027,2,1,8) - 4*H, ["Instagram","Facebook","LinkedIn"], "Lancement", "Idée", "Jour J : Base Arrière ouvre", "", "")
+  ];
+  return {v:7, demandes:d, candidats:c, intervenants:i, clients:k, inscrits:ins, factures:f, posts:posts};
 }
 
 /* ---------- État ---------- */
 var etat, utilisatrice = "Manon", ouvert = null, filtreSecteur = "Tous", recherche = "", ongletInterv = "Salarié";
 function charger(){
-  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 6) return e; } } catch(x){}
+  try { var brut = localStorage.getItem(CLE); if (brut) { var e = JSON.parse(brut); if (e && e.v === 7) return e; } } catch(x){}
   return graine();
 }
 function sauver(){ try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch(x){} }
@@ -619,6 +630,7 @@ var VUES = [
   {id:"intervenants", nom:"Intervenants"},
   {id:"clients", nom:"Clients"},
   {id:"facturation", nom:"Facturation"},
+  {id:"communication", nom:"Communication"},
   {id:"attente", nom:"Liste d’attente"}
 ];
 function vueCourante(){ var v = location.hash.slice(1); return VUES.some(function(x){ return x.id === v; }) ? v : "tableau"; }
@@ -654,6 +666,7 @@ function vueTableau(){
   etat.demandes.filter(function(d){ return d.affectation && d.affectation.statut === "Proposée"; }).forEach(function(d){ var iv = trouve("intervenants", d.affectation.intervenantId); taches.push({n:"", txt:"Relancer " + (iv ? iv.nom : "le sous-traitant") + " : mission pour " + d.nom, sous:"Proposée " + relatif(d.affectation.t), ouvrir:"demandes:" + d.id}); });
   etat.demandes.filter(function(d){ var kc = d.clientId && trouve("clients", d.clientId); return (d.statut === "Devis envoyé" || d.statut === "Signée") && !(kc && kc.intervenantId) && !(d.affectation && d.affectation.statut !== "Refusée"); }).forEach(function(d){ taches.push({n:d.statut === "Signée" ? "attention" : "", txt:"Trouver un intervenant pour " + d.nom, sous:court(d.service) + " · " + d.commune + (manquesBesoin(d).length ? " · besoin à compléter" : ""), ouvrir:"demandes:" + d.id}); });
   (etat.factures || []).filter(function(fa){ return fa.statut === "Envoyée" || fa.statut === "Impayée"; }).forEach(function(fa){ var kf = trouve("clients", fa.clientId); taches.push({n: fa.statut === "Impayée" ? "critique" : "attention", txt:"Facture " + fa.num + " de " + (kf ? kf.nom : "") + " : " + fa.statut.toLowerCase(), sous: fa.note || ("Émise le " + jour(fa.emise)), ouvrir:"clients:" + fa.clientId}); });
+  (etat.posts || []).filter(function(p){ return p.statut !== "Publié" && p.statut !== "Programmé" && p.t < Date.now() + 3*J; }).forEach(function(p){ taches.push({n: p.t < Date.now() ? "critique" : "attention", txt:"Publication à programmer : " + (p.objectif || p.theme), sous:fmt(p.t,{weekday:"long",day:"numeric",month:"long"}) + " · " + p.reseaux.join(", ") + " · " + p.statut.toLowerCase(), ouvrir:"posts:" + p.id}); });
   etat.clients.filter(function(k){ return !k.logicielSap; }).forEach(function(k){ taches.push({n:"", txt:"Créer " + k.nom + " dans le logiciel de facturation SAP", sous:"Client depuis le " + jour(k.depuis), ouvrir:"clients:" + k.id}); });
   nouv.filter(function(d){ return !d.urgent && !enRetard(d); }).forEach(function(d){ taches.push({n:"", txt:"Rappeler " + d.nom, sous:"Avant " + dateHeure(echeance(d.recu)), ouvrir:"demandes:" + d.id}); });
   var actives = etat.demandes.filter(function(d){ return d.statut !== "Perdue"; });
@@ -667,7 +680,7 @@ function vueTableau(){
     '<a class="chiffre' + (retard.length ? ' critique' : '') + '" href="#demandes" style="text-decoration:none;color:inherit"><span class="val">' + retard.length + '</span><span class="lib">Hors délai</span><span class="sous">Promesse du site : réponse sous 24 h ouvrées</span></a>' +
     '<a class="chiffre" href="#candidats" style="text-decoration:none;color:inherit"><span class="val">' + aVal.length + '</span><span class="lib">Recrutements à valider</span><span class="sous">par vous, ' + h(utilisatrice) + '</span></a>' +
     '<a class="chiffre" href="#attente" style="text-decoration:none;color:inherit"><span class="val">' + inscrits.length + '</span><span class="lib">Inscrits à l’ouverture</span><span class="sous">à prévenir le 1er mars</span></a>' +
-  '</div>' +
+  '</div>' + assistantHtml() +
   '<div class="deux-col">' +
     '<section class="panneau"><h2>À faire</h2>' + (taches.length ? '<ul class="taches">' + taches.map(function(t){ return '<li><span class="barre ' + t.n + '"></span><span class="txt"><button class="btn-lien" data-ouvrir="' + t.ouvrir + '">' + h(t.txt) + '</button><small>' + h(t.sous) + '</small></span></li>'; }).join("") + '</ul>' : '<p class="vide">Rien en attente. Tout est à jour.</p>') + '</section>' +
     '<section class="panneau"><h2>Demandes en cours par secteur</h2><div class="secteurs">' + parSecteur.map(function(x){ return '<div class="secteur-ligne"><span>' + x[0] + '</span><span class="piste"><i style="width:' + Math.round(x[1] / max * 100) + '%"></i></span><b>' + x[1] + '</b></div>'; }).join("") + '</div>' +
@@ -793,6 +806,90 @@ function vueFacturation(){
       '<li>En janvier, le logiciel produit l’attestation fiscale annuelle de chaque client.</li>' +
     '</ol></section>' +
     '<h2 style="font-size:1.3rem;margin-bottom:10px">Toutes les factures</h2>' + tableFactures(fs, true);
+}
+/* ---------- Claude dans le CRM ---------- */
+var claudeSample = null, claudeEtat = "attente";
+try { if (window.claude && window.claude.use) window.claude.use("sample").then(function(f){ claudeSample = f; claudeEtat = f ? "pret" : "absent"; rendre(); }, function(){ claudeEtat = "absent"; rendre(); }); else claudeEtat = "absent"; } catch(x){ claudeEtat = "absent"; }
+function messageErreurClaude(e){
+  var c = e && e.code;
+  if (c === "not_granted" || c === "sampling_disabled" || c === "capability_disabled" || c === "not_declared") { claudeEtat = "refuse"; return "Claude n’est pas autorisé sur cette page. Vous pouvez l’activer dans les permissions de l’artefact."; }
+  if (c === "rate_limited") return "Trop de demandes d’un coup. Réessayez dans quelques minutes.";
+  if (c === "refused") return "Claude n’a pas voulu traiter cette demande. Reformulez-la.";
+  if (c === "cancelled") return "";
+  return "La réponse a été interrompue. Réessayez.";
+}
+var CHARTE = "Base Arrière (basearriere.com) : entreprise de services à domicile à La Réunion, agence à Saint-Pierre, ouverture le 1er mars 2027. Fondée par Manon et Charlotte, deux femmes de militaires. Services : ménage et repassage (L’Intendance), garde d’enfants de plus de 3 ans et soutien scolaire (La Relève), aide administrative et informatique (Le Bureau), jardinage et petit bricolage (Le Terrain). Une offre dédiée aux familles de militaires et de gendarmes (Familles en uniforme). Devise : « Sur tous les fronts ? On tient la maison. » Ton : chaleureux, direct, concret, vouvoiement, phrases courtes, pas de jargon. Règles strictes : n’invente aucun prix, chiffre, témoignage ou nom de client ; ne dis jamais « organisme déclaré » (la déclaration est en cours) ; pour le crédit d’impôt, écris « 50 % de crédit d’impôt, dans les conditions prévues par la loi » ; au plus deux émojis ; Base Arrière n’a aucun lien avec le ministère des Armées.";
+var ctlClaude = null;
+
+var RESEAUX = ["Instagram","Facebook","LinkedIn"];
+var THEMES = ["Lancement","Recrutement","Familles en uniforme","Conseils","Coulisses","Témoignage client","Autre"];
+var STATUTS_POST = ["Idée","Rédigé","Validé","Programmé","Publié"];
+var LIMITES = {Instagram:2200, Facebook:63206, LinkedIn:3000};
+function joursAvantOuverture(){ return Math.ceil((Date.UTC(2027,2,1) - 4*H - Date.now()) / J); }
+function ideesCRM(){
+  var idees = [];
+  besoinsRecrutement().forEach(function(b){ idees.push({theme:"Recrutement", reseaux:["Facebook","Instagram"], objectif:"Recruter : " + b.metier.toLowerCase() + ", secteur " + b.secteur, pourquoi:b.demandes.length + " demande(s) sans intervenant dans ce secteur"}); });
+  var ins = etat.inscrits.filter(function(x){ return x.actif; }).length;
+  idees.push({theme:"Lancement", reseaux:["Instagram","Facebook"], objectif:"Inviter à rejoindre la liste d’attente avant l’ouverture", pourquoi:ins + " inscrits à ce jour, ouverture dans " + joursAvantOuverture() + " jours"});
+  if (etat.demandes.some(function(d){ return d.famille; })) idees.push({theme:"Familles en uniforme", reseaux:["Facebook"], objectif:"Expliquer qu’une mission de plus de 8 jours peut ouvrir droit à la compensation de l’absence", pourquoi:etat.demandes.filter(function(d){ return d.famille; }).length + " demandes de familles en uniforme"});
+  return idees;
+}
+function vueCommunication(){
+  var posts = (etat.posts || []).slice().sort(function(a, b){ return a.t - b.t; });
+  var parMois = {};
+  posts.forEach(function(p){ var m = moisLib(p.t); (parMois[m] = parMois[m] || []).push(p); });
+  var idees = ideesCRM();
+  return '<div class="entete-vue"><div><h1>Communication</h1><p>Le calendrier de vos publications sur Instagram, Facebook et LinkedIn, jusqu’à l’ouverture du 1er mars et au-delà. Claude rédige, vous validez, vous publiez.</p></div><button class="btn btn-plein" data-action="nouveau-post">Nouvelle publication</button></div>' +
+    '<div class="chiffres">' + STATUTS_POST.filter(function(st){ return st !== "Validé"; }).map(function(st){ var nb = posts.filter(function(p){ return p.statut === st; }).length; return '<div class="chiffre"><span class="val">' + nb + '</span><span class="lib">' + st + (nb > 1 && st !== "Rédigé" && st !== "Programmé" && st !== "Publié" ? 's' : '') + '</span></div>'; }).join("") + '</div>' +
+    '<section class="panneau" style="margin-bottom:18px"><h2>Idées tirées de vos dossiers</h2><ul class="taches">' + idees.map(function(x, n){ return '<li><span class="barre attention"></span><span class="txt"><strong>' + h(x.objectif) + '</strong><small>' + h(x.theme) + ' · ' + h(x.reseaux.join(", ")) + ' · ' + h(x.pourquoi) + '</small></span><button class="btn" data-idee="' + n + '">Ajouter au calendrier</button></li>'; }).join("") + '</ul></section>' +
+    Object.keys(parMois).map(function(m){ return '<h2 style="font-size:1.3rem;margin:18px 0 10px">' + h(m) + '</h2><div class="cartes-liste">' + parMois[m].map(function(p){
+      var cls = p.statut === "Publié" ? "ok" : p.statut === "Idée" ? "" : "attention";
+      var retard = p.statut !== "Publié" && p.statut !== "Programmé" && p.t < Date.now() + 3*J;
+      return '<button class="carte" data-ouvrir="posts:' + p.id + '"><b>' + h(p.objectif || p.theme) + '</b><span class="meta">' + h(fmt(p.t,{weekday:"long",day:"numeric",month:"long"})) + ' · ' + h(p.reseaux.join(", ")) + '</span><span class="puces"><span class="puce ' + cls + '">' + h(p.statut) + '</span><span class="puce">' + h(p.theme) + '</span>' + (retard ? '<span class="puce critique">À programmer</span>' : '') + (p.personne && !p.droitImage ? '<span class="puce critique">Droit à l’image manquant</span>' : '') + '</span></button>';
+    }).join("") + '</div>'; }).join("") +
+    '<p class="note-pied">Publier directement depuis le CRM demanderait une validation de Meta et de LinkedIn, longue pour une petite entreprise. La version réelle prépare le texte, vous le collez dans Meta Business Suite (Instagram et Facebook) ou sur LinkedIn, où vous pouvez aussi programmer la date.</p>';
+}
+function fichePost(p){
+  var auj = new Date(p.t + 4*H).toISOString().slice(0,16);
+  var compte = RESEAUX.filter(function(r){ return p.reseaux.indexOf(r) >= 0; }).map(function(r){ var trop = p.texte.length > LIMITES[r]; return '<span class="puce ' + (trop ? 'critique' : 'ok') + '">' + r + ' : ' + p.texte.length + ' / ' + LIMITES[r] + '</span>'; }).join("");
+  var claudeBouton = claudeEtat === "pret" ? '<button class="btn btn-plein" data-action="rediger-claude">' + (p.texte ? 'Réécrire avec Claude' : 'Rédiger avec Claude') + '</button><button class="btn" data-action="stop-claude" hidden id="stop-claude">Arrêter</button>' :
+    '<span class="vide">' + (claudeEtat === "attente" ? 'Connexion à Claude…' : claudeEtat === "refuse" ? 'Claude n’est pas autorisé sur cette page.' : 'Claude n’est disponible que dans l’application Claude.') + '</span>';
+  return tiroir(p.objectif || "Nouvelle publication", h(p.theme) + ' · ' + h(fmt(p.t,{weekday:"long",day:"numeric",month:"long"})),
+    '<section class="bloc"><h3>Étape</h3><div class="etapes">' + STATUTS_POST.map(function(st){ return '<button data-statut-post="' + st + '" aria-pressed="' + (p.statut === st) + '">' + st + '</button>'; }).join("") + '</div></section>' +
+    '<section class="bloc"><h3>Publication</h3><div class="formulaire">' +
+      '<div class="champ large"><label for="po-obj">Objectif</label><input id="po-obj" data-post="objectif" value="' + h(p.objectif) + '" placeholder="Ce que la publication doit obtenir"></div>' +
+      '<div class="champ"><label for="po-date">Date et heure</label><input id="po-date" type="datetime-local" data-post="t" value="' + auj + '"></div>' +
+      '<div class="champ"><label for="po-theme">Thème</label><select id="po-theme" data-post="theme">' + THEMES.map(function(t){ return '<option' + (p.theme === t ? ' selected' : '') + '>' + t + '</option>'; }).join("") + '</select></div>' +
+      '<fieldset class="champ large"><legend>Réseaux</legend><div class="grille-coches" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + RESEAUX.map(function(r){ return '<label><input type="checkbox" data-post-reseau value="' + r + '"' + (p.reseaux.indexOf(r) >= 0 ? ' checked' : '') + '><span>' + r + '</span></label>'; }).join("") + '</div></fieldset>' +
+    '</div></section>' +
+    '<section class="bloc"><h3>Texte</h3><div class="actions" style="margin-bottom:8px">' + claudeBouton + '</div>' +
+      '<div class="champ"><label for="po-texte" class="sr-only">Texte de la publication</label><textarea id="po-texte" data-post="texte" style="min-height:220px" placeholder="Écrivez le texte, ou demandez à Claude de le rédiger à partir de l’objectif.">' + h(p.texte) + '</textarea></div>' +
+      '<p class="erreur" id="claude-erreur"></p><div class="puces" style="display:flex;flex-wrap:wrap;gap:5px">' + compte + '</div>' +
+      '<div class="actions" style="margin-top:10px"><button class="btn" data-action="copier-post">Copier le texte</button><a class="btn" href="https://business.facebook.com/latest/composer" target="_blank" rel="noopener">Ouvrir Meta Business Suite</a><a class="btn" href="https://www.linkedin.com/" target="_blank" rel="noopener">Ouvrir LinkedIn</a></div></section>' +
+    '<section class="bloc"><h3>Visuel</h3><div class="champ"><label for="po-vis">Description du visuel</label><input id="po-vis" data-post="visuel" value="' + h(p.visuel) + '" placeholder="Photo, illustration aux couleurs du site…"></div>' +
+      '<div class="coches" style="margin-top:8px"><label><input type="checkbox" data-post-bool="personne"' + (p.personne ? ' checked' : '') + '><span>On reconnaît une personne sur le visuel (client, intervenant, enfant)</span></label>' +
+      (p.personne ? '<label><input type="checkbox" data-post-bool="droitImage"' + (p.droitImage ? ' checked' : '') + '><span>Autorisation écrite de droit à l’image signée (des deux parents pour un enfant)</span></label>' : '') + '</div>' +
+      (p.personne && !p.droitImage ? '<div class="encadre critique" style="margin-top:8px"><p>Pas de publication sans autorisation écrite. Pour les enfants, préférez un visuel où l’on ne voit pas leur visage.</p></div>' : '') + '</section>' +
+    '<div class="actions"><button class="btn" data-action="supprimer-post">Supprimer la publication</button></div>');
+}
+function assistantHtml(){
+  if (claudeEtat === "absent") return '';
+  return '<section class="panneau" style="margin-bottom:18px"><h2>Demander à Claude</h2>' +
+    '<form class="ajout-note" data-assistant><input id="assistant-q" autocomplete="off" placeholder="Ex. : quels dossiers dois-je traiter en priorité aujourd’hui ?" aria-label="Votre question sur vos dossiers"' + (claudeEtat !== "pret" ? ' disabled' : '') + '><button class="btn btn-plein" type="submit"' + (claudeEtat !== "pret" ? ' disabled' : '') + '>Demander</button></form>' +
+    '<div id="assistant-r" style="white-space:pre-wrap;margin-top:10px"></div>' +
+    '<p class="vide" style="margin-top:6px">' + (claudeEtat === "attente" ? 'Connexion à Claude…' : claudeEtat === "refuse" ? 'Claude n’est pas autorisé sur cette page.' : 'Claude lit les données de la maquette (fictives) au moment de la question. Il ne modifie rien.') + '</p></section>';
+}
+function resumeDonnees(){
+  return JSON.stringify({
+    aujourdhui: fmt(Date.now(),{weekday:"long",day:"numeric",month:"long",year:"numeric"}),
+    demandes: etat.demandes.map(function(d){ return {nom:d.nom, service:court(d.service), commune:d.commune, secteur:secteurDe(d.commune), statut:d.statut, urgent:d.urgent, horsDelai:enRetard(d), recue:jour(d.recu), besoinIncomplet:manquesBesoin(d), intervenant:d.affectation ? (trouve("intervenants", d.affectation.intervenantId) || {}).nom + " (" + d.affectation.statut + ")" : null}; }),
+    candidats: etat.candidats.map(function(c){ return {nom:c.prenom + " " + c.nom, metiers:c.metiers, etape:c.etape, souhait:c.souhait, declarationSAP:c.sap, score:scoreCandidat(c).total, entretien:c.entretien ? dateHeure(c.entretien) : null}; }),
+    intervenants: etat.intervenants.map(function(i){ return {nom:i.nom, statut:i.type, metiers:i.metiers, secteur:i.secteur, alertes:alertesInterv(i).map(function(a){ return a.nom + " : " + a.txt; }), etapesEmbaucheRestantes:i.type === "Salarié" ? restantEmbauche(i).map(function(e){ return e.nom; }) : []}; }),
+    clients: etat.clients.map(function(k){ var dn = derniereNote(k); return {nom:k.nom, commune:k.commune, depuis:jour(k.depuis), intervenant:(trouve("intervenants", k.intervenantId) || {}).nom || null, dansLogicielSAP:k.logicielSap, derniereNote:dn ? dn.type + ", " + jour(dn.t) + " : " + dn.txt : null}; }),
+    factures: (etat.factures || []).map(function(fa){ return {num:fa.num, client:(trouve("clients", fa.clientId) || {}).nom, mois:moisLib(fa.mois), ttc:Math.round(montants(fa).ttc * 100) / 100, statut:fa.statut}; }),
+    listeAttente: etat.inscrits.filter(function(x){ return x.actif; }).length,
+    publications: (etat.posts || []).map(function(p){ return {date:jour(p.t), objectif:p.objectif, statut:p.statut, reseaux:p.reseaux}; })
+  });
 }
 function vueAttente(){
   var actifs = etat.inscrits.filter(function(x){ return x.actif; });
@@ -1036,7 +1133,7 @@ function formulaireDemande(){
 function rendre(){
   rendreNav();
   var v = vueCourante();
-  var html = {tableau:vueTableau, demandes:vueDemandes, candidats:vueCandidats, intervenants:vueIntervenants, clients:vueClients, facturation:vueFacturation, attente:vueAttente}[v]();
+  var html = {tableau:vueTableau, demandes:vueDemandes, candidats:vueCandidats, intervenants:vueIntervenants, clients:vueClients, facturation:vueFacturation, communication:vueCommunication, attente:vueAttente}[v]();
   var foc = document.activeElement && document.activeElement.id === "recherche" ? document.activeElement.selectionStart : null;
   $("#vue").innerHTML = html;
   if (foc !== null && $("#recherche")) { var r = $("#recherche"); r.focus(); try { r.setSelectionRange(foc, foc); } catch(x){} }
@@ -1050,7 +1147,7 @@ function rendreTiroir(){
   else {
     var o = trouve(ouvert.type, ouvert.id);
     if (!o) { ouvert = null; c.innerHTML = ""; return; }
-    html = {demandes:ficheDemande, candidats:ficheCandidat, intervenants:ficheIntervenant, clients:ficheClient}[ouvert.type](o);
+    html = {demandes:ficheDemande, candidats:ficheCandidat, intervenants:ficheIntervenant, clients:ficheClient, posts:fichePost}[ouvert.type](o);
   }
   var scroll = $(".tiroir-corps", c) ? $(".tiroir-corps", c).scrollTop : 0;
   var deja = $(".tiroir", c) && c.dataset.cle === ouvert.type + ":" + (ouvert.id || "");
@@ -1088,6 +1185,8 @@ document.addEventListener("click", function(e){
     maj(iv2.type === "Salarié" ? iv2.nom + " est affecté(e) à cette demande." : "Mission proposée à " + iv2.nom + ". En attente de sa réponse.");
     return;
   }
+  if (t.dataset.statutPost && ouvert) { var pp = trouve("posts", ouvert.id); if (pp) { pp.statut = t.dataset.statutPost; maj("Publication : " + pp.statut.toLowerCase() + "."); } return; }
+  if (t.dataset.idee !== undefined) { var ide = ideesCRM()[+t.dataset.idee]; if (!ide) return; var np = {id:id("p"), t:Date.now() + 3*J, reseaux:ide.reseaux.slice(), theme:ide.theme, statut:"Idée", objectif:ide.objectif, texte:"", visuel:"", personne:false, droitImage:false}; etat.posts.push(np); ouvert = {type:"posts", id:np.id}; maj("Idée ajoutée au calendrier. Fixez la date, puis faites rédiger le texte."); return; }
   if (t.dataset.modele && ouvert) { var cm = trouve("candidats", ouvert.id); if (!cm) return; messageOuvert = {id:cm.id, type:t.dataset.modele, texte:texteModele(cm, t.dataset.modele)}; rendreTiroir(); var ta = $("#msg-texte"); if (ta) ta.scrollIntoView({block:"center"}); return; }
   if (t.dataset.secteur) { filtreSecteur = t.dataset.secteur; rendre(); return; }
   if (t.dataset.onglet) { ongletInterv = t.dataset.onglet; rendre(); return; }
@@ -1102,6 +1201,31 @@ document.addEventListener("click", function(e){
   if (t.dataset.etape && o) { var av = o.etape; if (av === t.dataset.etape) return; o.etape = t.dataset.etape; ajouterNote(o, "Étape : " + av + " → " + o.etape + "."); maj("Étape mise à jour : " + o.etape); return; }
   var a = t.dataset.action;
   if (!a) return;
+  if (a === "nouveau-post") { var nv = {id:id("p"), t:Date.now() + 2*J, reseaux:["Instagram","Facebook"], theme:"Autre", statut:"Idée", objectif:"", texte:"", visuel:"", personne:false, droitImage:false}; etat.posts.push(nv); ouvert = {type:"posts", id:nv.id}; maj(); return; }
+  if (a === "supprimer-post" && o) {
+    if (t.dataset.confirme !== "oui") { t.dataset.confirme = "oui"; t.textContent = "Confirmer la suppression"; t.classList.add("btn-terre"); return; }
+    etat.posts = etat.posts.filter(function(x){ return x.id !== o.id; }); ouvert = null; maj("Publication supprimée."); return;
+  }
+  if (a === "copier-post" && o) { try { navigator.clipboard.writeText(o.texte).then(function(){ toast("Texte copié. Collez-le dans Meta Business Suite ou LinkedIn."); }, function(){ toast("Copie refusée par le navigateur."); }); } catch(x){ toast("Copie refusée par le navigateur."); } return; }
+  if (a === "stop-claude") { if (ctlClaude) ctlClaude.abort(); return; }
+  if (a === "rediger-claude" && o && claudeSample) {
+    var post = o, zone = $("#po-texte"), err = $("#claude-erreur"), stop = $("#stop-claude");
+    if (!post.objectif) { err.textContent = "Indiquez d’abord l’objectif de la publication."; return; }
+    err.textContent = ""; t.disabled = true; if (stop) stop.hidden = false;
+    var avant = zone.value; zone.value = "Claude rédige…";
+    ctlClaude = new AbortController();
+    var consigne = "Tu rédiges une publication pour les réseaux sociaux de cette entreprise.\n\n" + CHARTE +
+      "\n\nRéseaux visés : " + post.reseaux.join(", ") + (post.reseaux.indexOf("LinkedIn") >= 0 ? " (le ton reste professionnel pour LinkedIn)" : "") + ".\nThème : " + post.theme + ".\nObjectif : " + post.objectif + ".\nDate de publication : " + fmt(post.t,{weekday:"long",day:"numeric",month:"long",year:"numeric"}) + "." +
+      (post.visuel ? "\nVisuel prévu : " + post.visuel + "." : "") +
+      (avant && avant !== "Claude rédige…" ? "\n\nVersion actuelle à améliorer :\n" + avant : "") +
+      "\n\nÉcris un seul texte, entre 400 et 900 caractères, qui finit par un appel à l’action vers basearriere.com, suivi de 3 à 5 hashtags locaux (#LaRéunion, #974, ville…). Réponds uniquement avec le texte de la publication, sans titre ni commentaire.";
+    claudeSample(consigne, {signal:ctlClaude.signal, cache:false, onText:function(u){ zone.value = u.text; }}).then(function(r){
+      post.texte = r.text.trim(); if (post.statut === "Idée") post.statut = "Rédigé"; maj("Texte rédigé par Claude. Relisez-le avant de valider.");
+    }, function(e){
+      zone.value = (e && e.text) || avant; err.textContent = messageErreurClaude(e); t.disabled = false; if (stop) stop.hidden = true;
+    });
+    return;
+  }
   if (a === "annuler-message") { messageOuvert = null; rendreTiroir(); return; }
   if (a === "copier-message") { var tx = $("#msg-texte") ? $("#msg-texte").value : ""; try { navigator.clipboard.writeText(tx).then(function(){ toast("Texte copié."); }, function(){ toast("Copie refusée par le navigateur."); }); } catch(x){ toast("Copie refusée par le navigateur."); } return; }
   if (a === "envoyer-message" && o && messageOuvert) {
@@ -1175,6 +1299,13 @@ document.addEventListener("change", function(e){
     maj(eu ? "Contrat modifié : les accords de la direction sont à redonner." : "Type de contrat : " + o.contrat);
     return;
   }
+  if (t.dataset.post && ouvert && ouvert.type === "posts") {
+    if (t.dataset.post === "t") { if (t.value) o.t = new Date(t.value + ":00+04:00").getTime(); }
+    else o[t.dataset.post] = t.value;
+    maj(); return;
+  }
+  if (t.hasAttribute("data-post-reseau") && ouvert && ouvert.type === "posts") { if (t.checked && o.reseaux.indexOf(t.value) < 0) o.reseaux.push(t.value); if (!t.checked) o.reseaux = o.reseaux.filter(function(r){ return r !== t.value; }); maj(); return; }
+  if (t.dataset.postBool && ouvert && ouvert.type === "posts") { o[t.dataset.postBool] = t.checked; if (t.dataset.postBool === "personne" && !t.checked) o.droitImage = false; maj(); return; }
   if (t.dataset.onb && o.onboarding) { o.onboarding[t.dataset.onb] = t.checked ? Date.now() : null; maj(t.checked ? "Étape d’embauche validée." : "Étape décochée."); return; }
   if (t.hasAttribute("data-entretien")) { o.entretien = t.value ? new Date(t.value + ":00+04:00").getTime() : null; if (o.entretien) ajouterNote(o, "Entretien fixé le " + dateHeure(o.entretien) + "."); if (o.entretien && (o.etape === "Reçue" || o.etape === "Premier appel")) o.etape = "Entretien"; maj(o.entretien ? "Entretien enregistré." : "Entretien retiré."); return; }
   if (t.hasAttribute("data-lieu-entretien")) { o.lieuEntretien = t.value; maj(); return; }
@@ -1202,6 +1333,14 @@ document.addEventListener("input", function(e){
 document.addEventListener("submit", function(e){
   e.preventDefault();
   var f = e.target;
+  if (f.hasAttribute("data-assistant")) {
+    var q = $("#assistant-q").value.trim(), out = $("#assistant-r"), bt = f.querySelector("button");
+    if (!q || !claudeSample) return;
+    bt.disabled = true; out.textContent = "Claude réfléchit…";
+    var ctl = new AbortController();
+    claudeSample("Tu es l’assistant du back-office de Base Arrière, une entreprise de services à domicile à La Réunion. Réponds en français, en 8 lignes au plus, de façon concrète : noms, dates, actions à faire. Appuie-toi uniquement sur les données ci-dessous ; si l’information n’y est pas, dis-le. Ne donne pas de conseil juridique définitif.\n\nDonnées du CRM (JSON) :\n" + resumeDonnees() + "\n\nQuestion de " + utilisatrice + " : " + q, {signal:ctl.signal, onText:function(u){ out.textContent = u.text; }}).then(function(){ bt.disabled = false; }, function(e){ out.textContent = (e && e.text ? e.text + "\n\n" : "") + messageErreurClaude(e); bt.disabled = false; });
+    return;
+  }
   if (f.hasAttribute("data-note-client")) {
     var kc = trouve("clients", ouvert.id), txtc = $("#nc-texte").value.trim(), dt = $("#nc-date").value;
     if (!txtc) { $("#nc-erreur").textContent = "Écrivez la note avant de l’ajouter."; return; }
